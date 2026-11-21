@@ -1,8 +1,9 @@
 from datetime import datetime, timezone
 from typing import Optional
 
-from ..repositories.cuota_venta_repository import (actualizarCuotaVenta,
-                                                   obtenerCuotasPorVentaId)
+from ..repositories.cuota_venta_repository import CuotaVentaRepositoryImpl
+
+_cuota_venta_repository = CuotaVentaRepositoryImpl()
 
 ESTADO_INACTIVO = 0
 ESTADO_ACTIVO = 1
@@ -78,7 +79,7 @@ Args:
         if id_usuariofk is not None:
             cuota_data['id_usuariofk'] = id_usuariofk
         
-        cuota = await actualizarCuotaVenta(cuota_data)
+        cuota = await _cuota_venta_repository.actualizarCuotaVenta(cuota_data)
         cuotas_creadas.append(cuota)
     
     return cuotas_creadas
@@ -86,7 +87,7 @@ Args:
 
 async def obtener_cuotas_por_venta(id_venta: int) -> list[dict]:
     """Obtiene las cuotas de una venta ordenadas por fecha."""
-    return await obtenerCuotasPorVentaId(id_venta)
+    return await _cuota_venta_repository.obtenerCuotasPorVentaId(id_venta)
 
 
 async def actualizar_estado_cuota(id_cuota: int, nuevo_estado: int) -> dict:
@@ -95,7 +96,7 @@ async def actualizar_estado_cuota(id_cuota: int, nuevo_estado: int) -> dict:
     Nota: Esto solo cambia si la cuota está activa o inactiva,
     no indica si está pagada.
     """
-    return await actualizarCuotaVenta({'estado': nuevo_estado}, id_cuota)
+    return await _cuota_venta_repository.actualizarCuotaVenta({'estado': nuevo_estado}, id_cuota)
 
 
 async def actualizar_cuota(id_cuota: int, payload: dict) -> dict:
@@ -106,7 +107,7 @@ async def actualizar_cuota(id_cuota: int, payload: dict) -> dict:
     if not payload:
         raise ValueError("No hay campos para actualizar")
 
-    return await actualizarCuotaVenta(payload, id_cuota)
+    return await _cuota_venta_repository.actualizarCuotaVenta(payload, id_cuota)
 
 
 async def recalcular_estado_cuotas(id_venta: int, total_pagado: float) -> dict:
@@ -134,7 +135,7 @@ async def recalcular_estado_cuotas(id_venta: int, total_pagado: float) -> dict:
     from ..repositories.pago_venta_repository import obtenerPagosPorVentaId
 
     # Obtener cuotas activas ordenadas por fecha
-    cuotas = await obtenerCuotasPorVentaId(id_venta)
+    cuotas = await _cuota_venta_repository.obtenerCuotasPorVentaId(id_venta)
     
     # Filtrar solo cuotas activas
     cuotas = [c for c in cuotas if c.get('estado', 1) == 1]

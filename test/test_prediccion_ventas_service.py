@@ -3,8 +3,10 @@ import pandas as pd
 from src.infraestructura.services.prediccion_ventas_service import (
     build_daily_prediction_payloads,
     build_feature_frame,
+    predict_sales_forecast,
     train_sales_forecast_model,
 )
+from src.infraestructura.adapters.prediccion_ventas_adapter import PrediccionVentasAdapter
 
 
 def test_build_feature_frame_creates_engineered_features() -> None:
@@ -93,3 +95,29 @@ def test_train_sales_forecast_model_returns_predictor() -> None:
 
     assert model is not None
     assert hasattr(model, "predict")
+
+
+def test_predict_sales_forecast_routes_inference_through_adapter(monkeypatch) -> None:
+    class Predictor:
+        def predict(self, features):
+            assert list(features.columns) == ["dia_semana"]
+            return [42.0]
+
+    monkeypatch.setattr(
+        PrediccionVentasAdapter,
+        "_load_model",
+        lambda self, path=None: {
+            "model": Predictor(),
+            "feature_columns": ["dia_semana"],
+        },
+    )
+
+    result = predict_sales_forecast(
+        [{
+            "fecha": "2026-07-05",
+            "evento_festivo": False,
+            "condicion_clima": "soleado",
+        }]
+    )
+
+    assert result[0]["ventas_proyectadas"] == 42.0

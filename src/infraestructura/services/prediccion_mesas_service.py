@@ -6,12 +6,13 @@ from io import BytesIO
 from pathlib import Path
 from typing import Any
 
-import joblib
 import pandas as pd
 from sklearn.linear_model import LinearRegression
 
 from src.configs.settings import get_settings
+from src.infraestructura.adapters.prediccion_mesas_adapter import PrediccionMesasAdapter
 from src.infraestructura.config.turso import get_turso_connection
+from src.infraestructura.repositories.prediccion_mesas_repository import PrediccionMesasRepositoryImpl
 
 try:
     from src.infraestructura.config.supabase import get_supabase_client
@@ -25,6 +26,8 @@ MODEL_PATH = (
     / "mesas_model.joblib"
 )
 MODEL_CACHE: dict[str, Any] | None = None
+_PREDICCION_MESAS_ADAPTER = PrediccionMesasAdapter()
+_PREDICCION_MESAS_REPOSITORY = PrediccionMesasRepositoryImpl(_PREDICCION_MESAS_ADAPTER)
 
 
 def _normalizar_local(local: str | int | None) -> str:
@@ -101,61 +104,8 @@ def _es_fin_de_mes(fecha: date | None = None) -> bool:
     return fecha_actual.day >= ultimo_dia - 1
 
 
-def _normalizar_payload_modelo(payload: Any) -> dict[str, Any]:
-    """Adapta modelos viejos o nuevos al formato esperado en disco."""
-    if isinstance(payload, dict) and "model_by_local" in payload:
-        return payload
-
-    if isinstance(payload, LinearRegression):
-        return {
-            "model_by_local": {"general": payload},
-            "feature_columns": ["cantidad_personas", "es_fin_de_semana"],
-            "created_at": datetime.utcnow().isoformat(),
-        }
-
-    raise ValueError("El archivo del modelo no tiene el formato esperado.")
-
-
 def _serialize_payload_to_bytes(payload: dict[str, Any]) -> bytes:
-    buf = BytesIO()
-    joblib.dump(payload, buf)
-    return buf.getvalue()
-
-
-def _deserialize_payload_from_bytes(data: bytes) -> dict[str, Any]:
-    payload = joblib.load(BytesIO(data))
-    if not isinstance(payload, dict):
-        raise ValueError("Payload de modelo inválido.")
-    return _normalizar_payload_modelo(payload)
-
-
-def _download_payload_from_supabase_storage() -> dict[str, Any] | None:
-    settings = get_settings()
-    if get_supabase_client is None:
-        return None
-
-    supabase = get_supabase_client()
-    storage = supabase.storage.from_(settings.SUPABASE_STORAGE_BUCKET_MESAS_MODELS)
-    obj = storage.download(settings.SUPABASE_STORAGE_OBJECT_MESAS_MODEL)
-
-    data: bytes | None = None
-    if isinstance(obj, (bytes, bytearray)):
-        data = bytes(obj)
-    elif hasattr(obj, "read"):
-        data = obj.read()
-    elif hasattr(obj, "content") and isinstance(getattr(obj, "content"), (bytes, bytearray)):
-        data = bytes(getattr(obj, "content"))
-    elif hasattr(obj, "data") and isinstance(getattr(obj, "data"), (bytes, bytearray)):
-        data = bytes(getattr(obj, "data"))
-
-    if data is None:
-        # último recurso: convertir a bytes (si el SDK lo devuelve como stream/response)
-        try:
-            data = bytes(obj)  # type: ignore[arg-type]
-        except Exception:
-            return None
-
-    return _deserialize_payload_from_bytes(data)
+    return PrediccionMesasAdapter.serializar_payload(payload)
 
 
 def _upload_payload_to_supabase_storage(payload: dict[str, Any]) -> None:
@@ -204,29 +154,8 @@ def cargar_modelo_en_memoria() -> dict[str, Any] | None:
 
     if MODEL_CACHE is not None:
         return MODEL_CACHE
-
-    # Preferir Supabase (read-only server)
-    try:
-        payload = _download_payload_from_supabase_storage()
-        MODEL_CACHE = payload
-        return MODEL_CACHE
-    except Exception:
-        # fallback a disco (solo desarrollo; no es requerido para producción read-only)
-        MODEL_CACHE = None
-
-    try:
-        if not MODEL_PATH.exists():
-            return None
-        payload = joblib.load(MODEL_PATH)
-        MODEL_CACHE = _normalizar_payload_modelo(payload)
-    except Exception:
-        MODEL_CACHE = None
-
+    MODEL_CACHE = _PREDICCION_MESAS_ADAPTER.cargar_modelo_en_memoria()
     return MODEL_CACHE
-
-
-# Carga inicial del modelo al importar el módulo.
-MODEL_CACHE = cargar_modelo_en_memoria()
 
 
 def entrenar_modelo(local: str | int | None = None) -> dict[str, Any]:
@@ -311,19 +240,18 @@ def predecir_tiempo_ocupacion(
     # Forzamos consistencia con el modelo entrenado en Supabase.
     # cargar_modelo_en_memoria prioriza Supabase, y mantiene cache para esta instancia.
     modelo_payload = cargar_modelo_en_memoria()
-    if modelo_payload is not None:
-        modelo_por_local = modelo_payload.get("model_by_local", {})
-        modelo = modelo_por_local.get(local_key) or modelo_por_local.get("general")
-        if modelo is not None:
-            # el modelo fue entrenado con features:
-            #   X = [["cantidad_personas", "es_fin_de_semana"]]
-            features = [[float(cantidad_personas), 1.0 if es_fin_de_semana else 0.0]]
-            tiempo_estimado = int(round(float(modelo.predict(features)[0])))
-            return {
-                "tiempo_estimado_minutos": tiempo_estimado,
-                "metodo": "modelo_regresion",
-                "local": local_key,
-            }
+    tiempo_estimado_modelo = _PREDICCION_MESAS_REPOSITORY.obtenerPrediccionMesas({
+        "payload": modelo_payload,
+        "cantidad_personas": cantidad_personas,
+        "local_key": local_key,
+        "es_fin_de_semana": es_fin_de_semana,
+    })
+    if tiempo_estimado_modelo is not None:
+        return {
+            "tiempo_estimado_minutos": tiempo_estimado_modelo,
+            "metodo": "modelo_regresion",
+            "local": local_key,
+        }
 
     # fallback teórico si el modelo no existe o no tiene modelo para el local solicitado
     tiempo_estimado = 30 + (15 * cantidad_personas)

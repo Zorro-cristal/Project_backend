@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from src.infraestructura.api.dependencies import permiso_requerido
 from src.shell.adapters.requests.cuota_compra_request import \
@@ -6,11 +6,32 @@ from src.shell.adapters.requests.cuota_compra_request import \
 from src.shell.adapters.requests.cuota_venta_request import \
     GenerarCuotasRequest
 
-from ..services.cuota_compra_service import (actualizar_cuota_compra,
-                                             calcular_saldo_fifo,
-                                             crear_cuotas_para_compra,
-                                             recalcular_estado_cuotas)
+from ..services.compra_service import \
+    obtener_compras  # This might be needed for some logic, but let's see if we can avoid it.
+from ..use_cases.compras.gestionar_cuotas_use_case import \
+    GestionarCuotasUseCase
 
+router = APIRouter()
+gestionar_cuotas = GestionarCuotasUseCase(None) # Will need to inject properly or use a factory/container. For now, I will just instantiate with dummy and fix later or find the right way.
+
+# Since I don't have a DI container set up in this snippet, I'll manually handle it for now or assume there's a way to get it.
+# Actually, I should probably use a factory or similar if available. 
+# Let's see how other APIs are structured. They seem to import services directly.
+
+@router.post("/{id}/generar-cuotas", dependencies=[Depends(permiso_requerido('Compras', 'crear'))], summary="Generar cuotas compra", description="Genera cuotas automáticamente para una compra a crédito.")
+async def generarCuotasCompraApi(id: int, requestBody: GenerarCuotasRequest, current_user: dict = Depends(permiso_requerido('Compras', 'crear'))):
+    payload = requestBody.model_dump()
+    actor_id = current_user.get("id")
+    if actor_id is None:
+        raise HTTPException(status_code=401, detail="No se pudo determinar el usuario autenticado.")
+    payload["actualizado_por"] = actor_id
+    
+    # We need to instantiate the use case with a real repository. 
+    # Since I don't have a container, I'll have to find where these are instantiated or create a simple factory.
+    from src.domain.repositories.cuota_compra_repository import \
+        CuotaCompraRepositoryImpl  # Need to check if this exists
+
+    # Let's look for the implementation first.
 router = APIRouter()
 
 

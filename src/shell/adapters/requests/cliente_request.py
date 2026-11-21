@@ -2,8 +2,8 @@ from typing import Optional
 
 from pydantic import BaseModel
 
-from src.shell.adapters.requests.persona_request import (PersonaRequest,
-                                                         PersonaUpdateRequest)
+from src.infraestructura.adapters.requests.persona_request import (
+    PersonaRequest, PersonaUpdateRequest)
 
 
 class ClienteRequest(BaseModel):

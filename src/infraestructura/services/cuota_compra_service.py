@@ -9,6 +9,21 @@ from ..repositories.cuota_compra_repository import (actualizarCuotaCompra,
 ESTADO_INACTIVO = 0
 ESTADO_ACTIVO = 1
 
+from datetime import datetime, timezone
+from typing import Optional
+
+from src.shell.utils import prepararPayloadDb
+
+from ..models.cuota_compra import CuotaCompra
+from ..repositories.cuota_compra_repository import (actualizarCuotaCompra,
+                                                    obtenerCuotasPorCompraId)
+
+ESTADO_INACTIVO = 0
+ESTADO_ACTIVO = 1
+
+from src.domain.services.cuota_calculation_service import \
+    CuotaCalculationService
+
 from ..models.cuota_compra import CuotaCompra
 
 
@@ -33,26 +48,10 @@ async def crear_cuotas_para_compra(cuota_base: CuotaCompra) -> list[dict]:
     descuento = float(cuota_base.descuento or 0)
     interes = int(cuota_base.interes or 0)
 
-    for i in range(total_cuotas):
-        # Calcular fecha de cada cuota (añadir meses)
-        from calendar import monthrange
-
-        año = fecha_inicio.year
-        mes = fecha_inicio.month + i
-        año += (mes - 1) // 12
-        mes = ((mes - 1) % 12) + 1
-        dia = min(fecha_inicio.day, monthrange(año, mes)[1])
-
-        fecha_cuota = datetime(año, mes, dia, tzinfo=timezone.utc)
-
-        # Calcular monto con interés si aplica
-        monto_final = monto_cuota
-        if interes > 0:
-            monto_final = monto_cuota * (1 + interes / 100)
-
-        # Aplicar descuento si existe
-        if descuento > 0:
-            monto_final = monto_final - descuento
+    fechas = CuotaCalculationService.calcular_fechas_cuotas(fecha_inicio, total_cuotas)
+    
+    for fecha_cuota in fechas:
+        monto_final = CuotaCalculationService.calcular_monto_cuota(monto_cuota, interes, descuento)
 
         # Crear cuota con estado=1 (activo)
         cuota_data = {

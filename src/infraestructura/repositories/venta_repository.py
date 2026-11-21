@@ -1,67 +1,195 @@
-from typing import Optional, Union
+from abc import ABC
+from typing import Any, Dict, List, Optional
 
+from src.domain.entities.venta import Venta
+from src.domain.repositories.venta_repository import VentaRepository
 from src.shell.adapters.database.generic_crud import get, insert, update
-from src.shell.utils import prepararPayloadDb
-
-from ..models.venta import Venta
+from src.shell.utils import normalizar_booleanos, prepararPayloadDb
 
 
-async def obtenerVenta(filtros=None, limite=100, offset=0, columnas="*", joins=None):
-    """
-    Obtiene ventas.
-    - Mantiene soporte de filtros virtuales (id_localfk / id_vendedorfk) sin depender de RPC en BD.
-    - Calcula id_localfk e id_vendedorfk consultando secuencias_venta.
-    """
-    filtros = filtros or {}
+class VentaRepositoryImpl(VentaRepository):
+    async def obtener_por_id(self, id: int) -> Optional[Venta]:
+        results = await get('ventas', filters={"id": id})
+        if not results:
+            return None
+        item = results[0]
+        # Mapeo manual para asegurar que los campos coincidan con la entidad de dominio
+        return Venta(
+            id=item.get("id"),
+            fecha=item.get("fecha"),
+            total_cuotas=item.get("total_cuotas"),
+            monto_entrega=float(item.get("monto_entrega", 0)),
+            tipo_credito=item.get("tipo_credito"),
+            estado=item.get("estado"),
+            cod_num=item.get("cod_num"),
+            clima=item.get("clima"),
+            temperatura=item.get("temperatura"),
+            humedad=item.get("humedad"),
+            velocidad_viento=float(item.get("velocidad_viento", 0)),
+            lluvia=float(item.get("lluvia", 0)),
+            precipitaciones=float(item.get("precipitaciones", 0)),
+            evento_festivo=bool(item.get("evento_festivo")),
+            ocupacion=None, # El campo ocupacion en el modelo es time y no mapeamos directamente aquí
+            id_cliente=item.get("id_clientefk"),
+            id_cobrador=item.get("id_cobradorfk"),
+            id_secuencias_venta=item.get("id_secuencias_ventafk"),
+            fecha_creado=item.get("fecha_creado"),
+            actualizado_por=item.get("actualizado_por")
+        )
 
-    # Las columnas local/vendedor viven en secuencias_venta, no en ventas.
-    ventas_filtros = dict(filtros)
-    id_local = ventas_filtros.pop("id_localfk", None)
-    id_vendedor = ventas_filtros.pop("id_vendedorfk", None)
+    async def obtener_por_filtros(
+        self, 
+        filtros: Optional[Dict[str, Any]] = None, 
+        limite: Optional[int] = 100, 
+        offset: Optional[int] = 0
+    ) -> List[Venta]:
+        results = await get('ventas', filtros, limite, offset)
+        return [
+            Venta(
+                id=item.get("id"),
+                fecha=item.get("fecha"),
+                total_cuotas=item.get("total_cuotas"),
+                monto_entrega=float(item.get("monto_entrega", 0)),
+                tipo_credito=item.get("tipo_credito"),
+                estado=item.get("estado"),
+                cod_num=item.get("cod_num"),
+                clima=item.get("clima"),
+                temperatura=item.get("temperatura"),
+                humedad=item.get("humedad"),
+                velocidad_viento=float(item.get("velocidad_viento", 0)),
+                lluvia=float(item.get("lluvia", 0)),
+                precipitaciones=float(item.get("precipitaciones", 0)),
+                evento_festivo=bool(item.get("evento_festivo")),
+                ocupacion=None,
+                id_cliente=item.get("id_clientefk"),
+                id_cobrador=item.get("id_cobradorfk"),
+                id_secuencias_venta=item.get("id_secuencias_ventafk"),
+                fecha_creado=item.get("fecha_creado"),
+                actualizado_por=item.get("actualizado_por")
+            ) for item in results
+        ]
 
-    # Soporte para compatibilidad con filtros antiguos:
-    # - algunos llaman con `fecha` como inicio
-    if "fecha_inicio" not in ventas_filtros and "fecha" in ventas_filtros:
-        ventas_filtros["fecha_inicio"] = ventas_filtros.pop("fecha")
+    async def guardar(self, venta: Venta) -> Venta:
+        campos_excluir = ['categoria', 'marca', 'detalles_producto', 'ingredientes']
 
-    seq_filters = {}
-    if id_local is not None:
-        seq_filters["id_localfk"] = id_local
-    if id_vendedor is not None:
-        seq_filters["id_vendedorfk"] = id_vendedor
+        # Prepara el payload (excluye campos compuestos)
+        payload = prepararPayloadDb({
+            "fecha": venta.fecha,
+            "total_cuotas": venta.total_cuotas,
+            "monto_entrega": venta.monto_entrega,
+            "tipo_credito": venta.tipo_credito,
+            "estado": venta.estado,
+            "cod_num": venta.cod_num,
+            "clima": venta.clima,
+            "temperatura": venta.temperatura,
+            "humedad": venta.humedad,
+            "velocidad_viento": venta.velocidad_viento,
+            "lluvia": venta.lluvia,
+            "precipitaciones": venta.precipitaciones,
+            "evento_festivo": int(venta.evento_festivo),
+            "ocupacion": None, # No mapeamos tiempo directamente a payload de este modo
+            "id_clientefk": venta.id_cliente,
+            "id_cobradorfk": venta.id_cobrador,
+            "id_secuencias_ventafk": venta.id_secuencias_venta,
+            "actualizado_por": venta.actualizado_por
+        }, exclude_fields=campos_excluir)
 
-    secuencias = await get(
-        "secuencias_venta",
-        seq_filters,
-        limit=10000,
-        offset=0,
-        columns="id,id_localfk,id_vendedorfk",
-    ) if seq_filters else []
+        # Si es una actualización (id no es None), filtra los valores None para no sobrescribir datos existentes.
+        if venta.id is not None:
+            payload = {k: v for k, v in payload.items() if v is not None}
 
-    if seq_filters:
-        if not secuencias:
-            return []
-        ventas_filtros["id_secuencias_ventafk"] = [seq["id"] for seq in secuencias]
+        payload = normalizar_booleanos(
+            payload,
+            ['pesable', 'perecedero', 'es_ingrediente', 'es_comida'],
+            on_insert=venta.id is None,
+        )
 
-    ventas = await get("ventas", ventas_filtros, limite, offset, columns=columnas, joins=joins)
-    if not ventas or not seq_filters:
-        return ventas
+        if venta.id is None:
+            result = await insert('ventas', payload)
+            # Asumimos que el resultado contiene el ID generado
+            return Venta(
+                id=result.get("id"),
+                fecha=venta.fecha,
+                total_cuotas=venta.total_cuotas,
+                monto_entrega=venta.monto_entrega,
+                tipo_credito=venta.tipo_credito,
+                estado=venta.estado,
+                cod_num=venta.cod_num,
+                clima=venta.clima,
+                temperatura=venta.temperatura,
+                humedad=venta.humedad,
+                velocidad_viento=venta.velocidad_viento,
+                lluvia=venta.lluvia,
+                precipitaciones=venta.precipitaciones,
+                evento_festivo=venta.evento_festivo,
+                ocupacion=None,
+                id_cliente=venta.id_cliente,
+                id_cobrador=venta.id_cobrador,
+                id_secuencias_venta=venta.id_secuencias_venta,
+                fecha_creado=venta.fecha_creado,
+                actualizado_por=venta.actualizado_por
+            )
+        else:
+            result = await update('ventas', venta.id, payload)
+            return Venta(
+                id=venta.id,
+                fecha=venta.fecha,
+                total_cuotas=venta.total_cuotas,
+                monto_entrega=venta.monto_entrega,
+                tipo_credito=venta.tipo_credito,
+                estado=venta.estado,
+                cod_num=venta.cod_num,
+                clima=venta.clima,
+                temperatura=venta.temperatura,
+                humedad=venta.humedad,
+                velocidad_viento=venta.velocidad_viento,
+                lluvia=venta.lluvia,
+                precipitaciones=venta.precipitaciones,
+                evento_festivo=venta.evento_festivo,
+                ocupacion=None,
+                id_cliente=venta.id_cliente,
+                id_cobrador=venta.id_cobrador,
+                id_secuencias_venta=venta.id_secuencias_venta,
+                fecha_creado=venta.fecha_creado,
+                actualizado_por=venta.actualizado_por
+            )
 
-    secuencias_por_id = {secuencia["id"]: secuencia for secuencia in secuencias}
-    for venta in ventas:
-        secuencia = secuencias_por_id.get(venta.get("id_secuencias_ventafk"), {})
-        venta["id_localfk"] = secuencia.get("id_localfk")
-        venta["id_vendedorfk"] = secuencia.get("id_vendedorfk")
-    return ventas
+    async def actualizar(self, id: int, datos: Dict[str, Any]) -> Optional[Venta]:
+        campos_excluir = ['categoria', 'marca', 'detalles_producto', 'ingredientes']
 
+        # Prepara el payload (excluye campos compuestos)
+        payload = prepararPayloadDb(datos, exclude_fields=campos_excluir)
 
-async def actualizarVenta(datos: Union[Venta, dict], id: Optional[int] = None):
-    payload = prepararPayloadDb(datos, exclude_fields=['usuario', 'cliente', 'local', 'caja', 'detalles'])
+        # Si es una actualización (id no es None), filtra los valores None para no sobrescribir datos existentes.
+        if id is not None:
+            payload = {k: v for k, v in payload.items() if v is not None}
 
-    # Evitar persistir ids que ya no existen en la tabla `ventas`
-    payload.pop("id_localfk", None)
-    payload.pop("id_vendedorfk", None)
+        payload = normalizar_booleanos(
+            payload,
+            ['pesable', 'perecedero', 'es_ingrediente', 'es_comida'],
+            on_insert=False,
+        )
 
-    if id is None:
-        return await insert("ventas", payload)
-    return await update("ventas", id, payload, key='id')
+        result = await update('ventas', id, payload)
+        return Venta(
+            id=id,
+            fecha=datos.get("fecha", "N/A"), # Simplificado para el ejemplo de actualización
+            total_cuotas=datos.get("total_cuotas", 0),
+            monto_entrega=float(datos.get("monto_entrega", 0)),
+            tipo_credito=datos.get("tipo_credito", 0),
+            estado=datos.get("estado", 1),
+            cod_num=datos.get("cod_num", ""),
+            clima=datos.get("clima"),
+            temperatura=datos.get("temperatura"),
+            humedad=datos.get("humedad"),
+            velocidad_viento=float(datos.get("velocidad_viento", 0)),
+            lluvia=float(datos.get("lluvia", 0)),
+            precipitaciones=float(datos.get("precipitaciones", 0)),
+            evento_festivo=bool(datos.get("evento_festivo")),
+            ocupacion=None,
+            id_cliente=datos.get("id_clientefk"),
+            id_cobrador=datos.get("id_cobradorfk"),
+            id_secuencias_venta=datos.get("id_secuencias_ventafk"),
+            fecha_creado="N/A",
+            actualizado_por=datos.get("actualizado_por")
+        )

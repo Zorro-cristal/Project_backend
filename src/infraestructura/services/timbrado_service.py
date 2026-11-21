@@ -4,9 +4,13 @@ import re
 from datetime import datetime, timezone
 from typing import Any, Optional
 
+from src.infraestructura.adapters.timbrado_adapter import TimbradoAdapterImpl
 from src.infraestructura.models.timbrado import Timbrado
 from src.shell.adapters.database.generic_crud import (get, increment, insert,
                                                       update)
+
+# Use the adapter for external logic (e.g., emitting codes or interacting with external systems)
+timbrado_adapter = TimbradoAdapterImpl()
 
 
 async def obtener_timbrados(filtros: dict | None = None, limite: int = 100, offset: int = 0):
@@ -46,6 +50,10 @@ async def crear_timbrado(payload: dict) -> dict:
         raise ValueError("fin_vigencia es requerido")
     if payload.get("nro_timbrado") is None:
         raise ValueError("nro_timbrado es requerido")
+
+    # Use adapter for the "external" part of creating a timbrado (e.g., emitting/validating code)
+    # This ensures that any external side effects are handled by the adapter.
+    await timbrado_adapter.timbrar(payload)
 
     timbrado = build_timbrado_entity(
         {

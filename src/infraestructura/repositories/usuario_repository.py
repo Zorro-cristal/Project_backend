@@ -1,26 +1,135 @@
+from typing import Any, Dict, List, Optional, Union
+
+from src.domain.entities.usuario import Usuario
+from src.domain.repositories.usuario_repository import UsuarioRepository
 from src.shell.adapters.database.generic_crud import get, insert, update
-from src.shell.utils import prepararPayloadDb
+from src.shell.utils import normalizar_booleanos, prepararPayloadDb
 
 
-async def obtenerUsuarios(filtros, limite, offset, columnas= '*'):
-    joins = [{
-        "table": "personas",
-        "foreign_key": "id_personafk",
-        "primary_key": "cedula",
-        "type": "LEFT",
-    }]
-    return await get(
-        'usuarios',
-        filtros,
-        limite,
-        offset,
-        columns=columnas + ", personas(nombres, apellidos, telefono)",
-        joins=joins,
-    )
+class UsuarioRepositoryImpl(UsuarioRepository):
+    async def obtener_por_id(self, id: int) -> Optional[Usuario]:
+        results = await get('usuarios', filters={"id": id})
+        if not results:
+            return None
+        item = results[0]
+        return Usuario(
+            id=item.get("id"),
+            alias=item.get("alias"),
+            contra=item.get("contra"),
+            estado=item.get("estado"),
+            fecha_creado=item.get("fecha_creado"),
+            id_rol=item.get("id_rolfk"),
+            id_persona=item.get("id_personafk"),
+            actualizado_por=item.get("actualizado_por")
+        )
 
-async def actualizarUsuario(datos, id= 0):
-    # Excluimos explícitamente los objetos complejos y campos que no pertenecen a la tabla usuarios
-    payload = prepararPayloadDb(datos, exclude_fields=['personas', 'rol', 'persona'])
-    if id == 0:
-        return await insert('usuarios', payload)
-    return await update('usuarios', id, payload)
+    async def obtener_por_filtros(
+        self, 
+        filtros: Optional[Dict[str, Any]] = None, 
+        limite: Optional[int] = 100, 
+        offset: Optional[int] = 0
+    ) -> List[Usuario]:
+        results = await get('usuarios', filtros, limite, offset)
+        return [
+            Usuario(
+                id=item.get("id"),
+                alias=item.get("alias"),
+                contra=item.get("contra"),
+                estado=item.get("estado"),
+                fecha_creado=item.get("fecha_creado"),
+                id_rol=item.get("id_rolfk"),
+                id_persona=item.get("id_personafk"),
+                actualizado_por=item.get("actualizado_por")
+            ) for item in results
+        ]
+
+    async def guardar(self, usuario: Usuario) -> Usuario:
+        payload = {
+            "alias": usuario.alias,
+            "contra": usuario.contra,
+            "estado": usuario.estado,
+            "id_rolfk": usuario.id_rol,
+            "id_personafk": usuario.id_persona,
+            "actualizado_por": usuario.actualizado_por
+        }
+
+        if usuario.id is None:
+            result = await insert('usuarios', payload)
+            return Usuario(
+                id=result.get("id"),
+                alias=usuario.alias,
+                contra=usuario.contra,
+                estado=usuario.estado,
+                fecha_creado="N/A",
+                id_rol=usuario.id_rol,
+                id_persona=usuario.id_persona,
+                actualizado_por=usuario.actualizado_por
+            )
+        else:
+            result = await update('usuarios', usuario.id, payload)
+            return Usuario(
+                id=usuario.id,
+                alias=usuario.alias,
+                contra=usuario.contra,
+                estado=usuario.estado,
+                fecha_creado="N/A",
+                id_rol=usuario.id_rol,
+                id_persona=usuario.id_persona,
+                actualizado_por=usuario.actualizado_por
+            )
+
+    async def actualizar(self, id: int, datos: Dict[str, Any]) -> Optional[Usuario]:
+        payload = {k: v for k, v in datos.items() if v is not None}
+        result = await update('usuarios', id, payload)
+        return Usuario(
+            id=id,
+            alias=datos.get("alias"),
+            contra=datos.get("contra"),
+            estado=datos.get("estado", 1),
+            fecha_creado="N/A",
+            id_rol=datos.get("id_rolfk"),
+            id_persona=datos.get("id_personafk"),
+            actualizado_por=datos.get("actualizado_por")
+        )
+
+
+async def obtenerUsuarios(filtros: Optional[Dict[str, Any]] = None, limite: int = 100, offset: int = 0, columnas: str = "*"):
+    repo = UsuarioRepositoryImpl()
+    usuarios = await repo.obtener_por_filtros(filtros, limite, offset)
+    return [
+        {k: v for k, v in u.__dict__.items() if k != 'contra'} for u in usuarios
+    ]k: v for k, v in u.items() if k != 'contra'} for u in usuarios
+    ]
+            "id": usuario.id,
+            "alias": usuario.alias,
+            "contra": usuario.contra,
+            "estado": usuario.estado,
+            "fecha_creado": usuario.fecha_creado,
+            "id_rolfk": usuario.id_rol,
+            "id_personafk": usuario.id_persona,
+            "actualizado_por": usuario.actualizado_por,
+        }
+        for usuario in usuarios
+    ]
+
+
+async def actualizarUsuario(datos: Union[Usuario, Dict[str, Any]], id: Optional[int] = None):
+    repo = UsuarioRepositoryImpl()
+
+    if isinstance(datos, Usuario):
+        return await repo.guardar(datos)
+
+    if id is None:
+        usuario = Usuario(
+            id=None,
+            alias=datos.get("alias"),
+            contra=datos.get("contra"),
+            estado=datos.get("estado", 1),
+            fecha_creado=datos.get("fecha_creado", "N/A"),
+            id_rol=datos.get("id_rolfk"),
+            id_persona=datos.get("id_personafk"),
+            actualizado_por=datos.get("actualizado_por"),
+        )
+        return await repo.guardar(usuario)
+
+    return await repo.actualizar(id, datos)

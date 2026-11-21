@@ -3,11 +3,12 @@ from typing import List, Optional
 
 from pydantic import BaseModel
 
-from src.shell.adapters.requests.caja_request import CajaRequest
-from src.shell.adapters.requests.detalle_compra_request import \
+from src.infraestructura.adapters.requests.caja_request import CajaRequest
+from src.infraestructura.adapters.requests.detalle_compra_request import \
     DetalleCompraRequest
-from src.shell.adapters.requests.local_request import LocalRequest
-from src.shell.adapters.requests.proveedor_request import ProveedorRequest
+from src.infraestructura.adapters.requests.local_request import LocalRequest
+from src.infraestructura.adapters.requests.proveedor_request import \
+    ProveedorRequest
 
 
 class CompraRequest(BaseModel):

@@ -2,9 +2,18 @@ import logging
 from datetime import datetime, timezone
 from typing import Optional
 
+from ..adapters.websocket_adapter import WebSocketAdapter
 from ..repositories.mesa_repository import obtenerMesa
 from ..repositories.orden_repository import actualizarOrden
 from ..websockets.connection_manager import connection_manager
+
+# Initialize the adapter with the singleton manager
+ws_adapter = WebSocketAdapter(connection_manager)
+
+
+# Initialize the adapter with the singleton manager
+ws_adapter = WebSocketAdapter(connection_manager)
+
 
 logger = logging.getLogger(__name__)
 
@@ -140,7 +149,7 @@ async def dispatch_print_job(orden: dict) -> None:
         logger.info(f"Despachando print_job para orden {orden_id} al local {id_local}: {payload}")
 
         # 3) Intentar el envío
-        enviado = await connection_manager.send_print_job(str(id_local), payload)
+        enviado = await ws_adapter.send_print_job(str(id_local), payload)
 
         if enviado:
             await actualizarOrden({
@@ -151,6 +160,7 @@ async def dispatch_print_job(orden: dict) -> None:
     except Exception as exc:
         logger.exception(f"Error en dispatch_print_job para orden {orden_id}: {exc}")
         await _marcar_error(orden_id, f"Error al despachar impresión: {exc}")
+
 
 
 async def _marcar_error(

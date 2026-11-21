@@ -5,15 +5,15 @@ from io import BytesIO
 from pathlib import Path
 from typing import Any, Iterable
 
-import joblib
 import pandas as pd
 import requests
 from sklearn.ensemble import RandomForestRegressor
-from sklearn.metrics import mean_absolute_error
 
 from src.configs.settings import get_settings
 from src.infraestructura.config.supabase import get_supabase_client
 from src.infraestructura.config.turso import get_turso_connection
+from src.infraestructura.adapters.prediccion_ventas_adapter import PrediccionVentasAdapter
+from src.infraestructura.repositories.prediccion_ventas_repository import PrediccionVentasRepositoryImpl
 from src.shell.adapters.externals.openmeteo import obtenerInformacionClimatica
 
 MODEL_DIR = Path(__file__).resolve().parents[3] / "src" / "ml" / "ventas_prediccion"
@@ -130,66 +130,16 @@ def save_sales_forecast_model(
     La subida a Supabase se realiza desde train_and_save_sales_forecast_model().
     """
     model_path = Path(path or MODEL_PATH)
-    model_path.parent.mkdir(parents=True, exist_ok=True)
-
     payload = {
         "model": model,
         "feature_columns": list(feature_columns),
         "created_at": datetime.utcnow().isoformat(),
     }
-    joblib.dump(payload, model_path)
-    return model_path
+    return PrediccionVentasAdapter.guardar_modelo_local(payload, model_path)
 
 
 def _serialize_sales_forecast_payload_to_bytes(payload: dict[str, Any]) -> bytes:
-    buf = BytesIO()
-    joblib.dump(payload, buf)
-    return buf.getvalue()
-
-
-def _deserialize_sales_forecast_payload_from_bytes(data: bytes) -> dict[str, Any]:
-    buf = BytesIO(data)
-    payload = joblib.load(buf)
-    if not isinstance(payload, dict) or "model" not in payload:
-        raise ValueError("El payload del modelo no tiene el formato esperado.")
-    return payload
-
-
-def _download_sales_forecast_payload_from_supabase_storage() -> dict[str, Any]:
-    """
-    Descarga el modelo entrenado desde Supabase Storage y lo deserializa.
-    Maneja variaciones del SDK en el tipo de retorno (bytes vs objeto con atributos).
-    """
-    settings = get_settings()
-    supabase = get_supabase_client()
-
-    storage = supabase.storage.from_(settings.SUPABASE_STORAGE_BUCKET_VENTAS_MODELS)
-    obj = storage.download(settings.SUPABASE_STORAGE_OBJECT_VENTAS_MODEL)
-
-    # Casos posibles:
-    # - bytes directamente
-    # - bytearray
-    # - objeto con .read()
-    # - objeto con atributos como .content/.data
-    data: bytes | None = None
-
-    if isinstance(obj, (bytes, bytearray)):
-        data = bytes(obj)
-    elif hasattr(obj, "read"):
-        data = obj.read()
-    elif hasattr(obj, "content") and isinstance(getattr(obj, "content"), (bytes, bytearray)):
-        data = bytes(getattr(obj, "content"))
-    elif hasattr(obj, "data") and isinstance(getattr(obj, "data"), (bytes, bytearray)):
-        data = bytes(getattr(obj, "data"))
-
-    if data is None:
-        # fallback: intenta convertir a bytes (por ejemplo si es un response tipo stream)
-        try:
-            data = bytes(obj)  # type: ignore[arg-type]
-        except Exception as exc:  # pragma: no cover
-            raise ValueError("No se pudo convertir la descarga a bytes.") from exc
-
-    return _deserialize_sales_forecast_payload_from_bytes(data)
+    return PrediccionVentasAdapter.serializar_payload(payload)
 
 
 def _upload_sales_forecast_payload_to_supabase_storage(payload: dict[str, Any]) -> None:
@@ -238,19 +188,7 @@ def load_sales_forecast_model(path: Path | str | None = None) -> dict[str, Any]:
     - Prioriza Supabase Storage (para servidores read-only).
     - Mantiene fallback al filesystem local si path existe (útil en desarrollo).
     """
-    try:
-        return _download_sales_forecast_payload_from_supabase_storage()
-    except Exception:
-        # fallback local si se proporciona path o si existe el archivo local
-        model_path = Path(path or MODEL_PATH)
-        if not model_path.exists():
-            raise FileNotFoundError(
-                f"No existe un modelo entrenado en Supabase ni en {model_path}. Primero ejecuta el entrenamiento."
-            )
-        payload = joblib.load(model_path)
-        if not isinstance(payload, dict) or "model" not in payload:
-            raise ValueError("El archivo del modelo no tiene el formato esperado.")
-        return payload
+    return PrediccionVentasAdapter(path=path).model
 
 
 def _fetch_sales_history(limite: int | None = None) -> pd.DataFrame:
@@ -371,8 +309,11 @@ def train_and_save_sales_forecast_model(limite: int | None = None, path: Path | 
         except Exception:
             model_path = None
 
-    predictions = model.predict(feature_frame.drop(columns=["ventas_totales"]))
-    mae = mean_absolute_error(feature_frame["ventas_totales"], predictions)
+    mae = PrediccionVentasAdapter.calcular_error_absoluto_medio(
+        model,
+        feature_frame.drop(columns=["ventas_totales"]),
+        feature_frame["ventas_totales"],
+    )
 
     info = get_settings()
     return {
@@ -381,7 +322,7 @@ def train_and_save_sales_forecast_model(limite: int | None = None, path: Path | 
         "storage_object": info.SUPABASE_STORAGE_OBJECT_VENTAS_MODEL,
         "model_path": str(model_path) if model_path else None,
         "rows_used": int(len(historial)),
-        "mae": round(float(mae), 4),
+        "mae": round(mae, 4),
     }
 
 
@@ -616,12 +557,6 @@ def predict_sales_forecast(
     path: Path | str | None = None,
 ) -> list[dict[str, Any]]:
     """Predice ventas para una lista de fechas futuras a partir del modelo guardado."""
-    # Forzamos a usar el modelo desde Supabase Storage (read-only) cuando no se pasa path.
-    # Si no existe en Supabase, el propio load_sales_forecast_model hace fallback a disco (dev).
-    model_payload = load_sales_forecast_model(path=path)
-    model = model_payload["model"]
-    expected_columns = model_payload.get("feature_columns", [])
-
     forecast_frame = pd.DataFrame(list(forecast_rows))
     if forecast_frame.empty:
         raise ValueError("Debe proporcionar al menos un día de pronóstico.")
@@ -635,7 +570,6 @@ def predict_sales_forecast(
         forecast_frame["condicion_clima"] = forecast_frame.get("clima", "desconocido")
     forecast_frame["condicion_clima"] = forecast_frame["condicion_clima"].fillna("desconocido")
 
-    # build_feature_frame genera columnas extra; re-indexamos a las columnas que el modelo espera.
     features = build_feature_frame(
         forecast_frame.rename(
             columns={
@@ -646,9 +580,8 @@ def predict_sales_forecast(
         ),
         target_column=None,
     )
-    features = features.reindex(columns=expected_columns, fill_value=0)
-
-    predictions = model.predict(features)
+    repository = PrediccionVentasRepositoryImpl(PrediccionVentasAdapter(path=path))
+    predictions = repository.obtenerPrediccionVentas({"features": features.to_dict("records")})
 
     results: list[dict[str, Any]] = []
     for index, value in enumerate(predictions):

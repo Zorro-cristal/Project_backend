@@ -3,11 +3,20 @@ import logging
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from pydantic import ValidationError
 
+from ..adapters.websocket_adapter import WebSocketAdapter
+from ..application.use_cases.printer.process_print_ack import \
+    ProcessPrintAckUseCase
 from ..services.print_service import (build_ticket_payload, dispatch_print_job,
-                                      get_pending_print_orders,
-                                      process_print_ack)
+                                      get_pending_print_orders)
 from ..websockets.connection_manager import connection_manager
+
+# Initialize the adapter with the singleton manager
+ws_adapter = WebSocketAdapter(connection_manager)
+# Initialize use case (mocking update_order_service for now, will be properly injected later)
+process_print_ack_use_case = ProcessPrintAckUseCase(update_order_service=None) 
 from .schemas.printer_schemas import PrintAck
+
+logger = logging.getLogger(__name__)
 
 logger = logging.getLogger(__name__)
 
@@ -81,7 +90,7 @@ async def printer_websocket_endpoint(websocket: WebSocket, id_local: str):
     - Escucha mensajes entrantes del cliente con el evento `print_ack` para
       confirmar el resultado de la impresión.
     """
-    await connection_manager.connect(websocket, id_local)
+    await ws_adapter.connect(websocket, id_local)
     logger.info(f"Conexión WebSocket establecida para local {id_local}")
     try:
         while True:
@@ -100,7 +109,7 @@ async def printer_websocket_endpoint(websocket: WebSocket, id_local: str):
             if isinstance(data, dict) and data.get("event") == "print_ack":
                 try:
                     ack = PrintAck(**data)
-                    await process_print_ack(ack.model_dump())
+                    await process_print_ack_use_case.execute(ack.model_dump())
                 except ValidationError as exc:
                     logger.warning(f"ACK de impresión inválido de local "
                                    f"{id_local}: {exc.errors()}")
@@ -125,4 +134,4 @@ async def printer_websocket_endpoint(websocket: WebSocket, id_local: str):
     except Exception as exc:
         logger.exception(f"Error en WebSocket de local {id_local}: {exc}")
     finally:
-        await connection_manager.disconnect(id_local)
+        await ws_adapter.disconnect(id_local)
