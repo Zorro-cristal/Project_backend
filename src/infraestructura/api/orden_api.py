@@ -2,9 +2,9 @@ from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query
 
+from src.infraestructura.adapters.requests.orden_request import (
+    OrdenRequest, OrdenUpdateRequest)
 from src.infraestructura.api.dependencies import permiso_requerido
-from src.shell.adapters.requests.orden_request import (OrdenRequest,
-                                                       OrdenUpdateRequest)
 
 from ..services.orden_service import (actualizar_orden_por_id, crear_orden,
                                       obtener_ordenes)
@@ -27,7 +27,7 @@ async def actualizarOrdenApi(id: int, requestBody: OrdenUpdateRequest, current_u
 
 
 @router.patch("/{id}", dependencies=[Depends(permiso_requerido('Ordenes', 'editar'))], summary="Actualizar orden parcialmente", description="Actualiza parcialmente una orden existente por su ID.")
-async def patchOrdenApi(id: int, requestBody: OrdenUpdateRequest, current_user: dict = Depends(permiso_requerido('orden', 'editar'))):
+async def patchOrdenApi(id: int, requestBody: OrdenUpdateRequest, current_user: dict = Depends(permiso_requerido('Ordenes', 'editar'))):
     return await actualizarOrdenApi(id, requestBody, current_user)
 
 

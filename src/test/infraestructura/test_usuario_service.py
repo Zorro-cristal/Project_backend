@@ -3,7 +3,7 @@ import asyncio
 import pytest
 
 from src.infraestructura.services import usuario_service
-from src.shell.adapters.requests.usuario_request import UsuarioRequest
+from src.infraestructura.adapters.requests.usuario_request import UsuarioRequest
 
 
 def test_crear_usuario_crea_persona_recibida_con_alias_plural(monkeypatch):

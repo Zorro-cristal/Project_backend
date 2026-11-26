@@ -3,7 +3,7 @@ from typing import Optional
 
 from pydantic import BaseModel
 
-from src.shell.adapters.requests.caja_request import CajaRequest
+from src.infraestructura.adapters.requests.caja_request import CajaRequest
 
 
 class EgresoRequest(BaseModel):

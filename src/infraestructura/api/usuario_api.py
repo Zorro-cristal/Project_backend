@@ -5,15 +5,18 @@ from pydantic import BaseModel
 
 from src.infraestructura.api.dependencies import permiso_requerido
 from src.shared.security.auth_handler import crear_token_acceso
+from src.shared.security.password_hasher import hash_password
 from src.shell.adapters.database.generic_crud import count
-from src.shell.adapters.requests.usuario_request import (UsuarioRequest,
+from src.infraestructura.adapters.requests.usuario_request import (UsuarioRequest,
                                                          UsuarioUpdateRequest)
 from src.shell.flujo.usuario.procesarLogin import procesarLogin
 
 from ..models.usuario import Usuario
-from ..services.usuario_service import (actualizar_usuario, crear_usuario,
-                                        obtener_usuarios)
+from ..repositories.usuario_repository import (actualizarUsuario,
+                                               obtenerUsuarios)
 from .schemas.relational_sanitizers import UsuarioListResponse
+
+obtener_usuarios = obtenerUsuarios
 
 router = APIRouter()
 
@@ -52,7 +55,7 @@ async def actualizarUsuarioApi(id: int, requestBody: UsuarioUpdateRequest, curre
         raise HTTPException(status_code=401, detail="No se pudo determinar el usuario autenticado.")
     payload["actualizado_por"] = actor_id
     
-    result = await actualizar_usuario(id, payload)
+    result = await actualizarUsuario(payload, id)
     return {"message": result}
 
 
@@ -72,7 +75,17 @@ async def agregarUsuarioApi(requestBody: UsuarioRequest, current_user: dict = De
     payload["actualizado_por"] = actor_id
     
     try:
-        result = await crear_usuario(payload)
+        payload["contra"] = hash_password(payload["contra"])
+        usuario = Usuario(
+            id=None,
+            alias=payload.get("alias"),
+            contra=payload.get("contra"),
+            estado=payload.get("estado", 1),
+            id_rol=payload.get("id_rolfk"),
+            id_persona=payload.get("id_personafk"),
+            actualizado_por=payload.get("actualizado_por"),
+        )
+        result = await actualizarUsuario(usuario)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"message": result}
@@ -123,7 +136,7 @@ async def obtenerUsuariosApi(
     if mostrar_inactivo != 1:
         filtros["estado"] = 1
 
-    result = await obtener_usuarios(filtros, columnas='*', limite=limit, offset=offset)
+    result = await obtener_usuarios(filtros, limite=limit, offset=offset, columnas='*')
     return {"message": result}
 
 
@@ -148,7 +161,17 @@ async def usuarioTest():
 
     creados = []
     for payload in usuarios_test:
-        result = await crear_usuario(payload)
+        payload["contra"] = hash_password(payload["contra"])
+        usuario = Usuario(
+            id=None,
+            alias=payload.get("alias"),
+            contra=payload.get("contra"),
+            estado=payload.get("estado", 1),
+            id_rol=payload.get("id_rolfk"),
+            id_persona=payload.get("id_personafk"),
+            actualizado_por=payload.get("actualizado_por"),
+        )
+        result = await actualizarUsuario(usuario)
         creados.append(result)
 
     return {

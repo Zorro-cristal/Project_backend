@@ -1,12 +1,12 @@
 import pandas as pd
 
-from src.infraestructura.services.prediccion_ventas_service import (
-    build_daily_prediction_payloads,
+from src.application.use_cases.predicciones.predecir_ventas import (
+    PredecirVentasUseCase,
     build_feature_frame,
-    predict_sales_forecast,
+)
+from src.application.use_cases.predictions.train_sales_forecast import (
     train_sales_forecast_model,
 )
-from src.infraestructura.adapters.prediccion_ventas_adapter import PrediccionVentasAdapter
 
 
 def test_build_feature_frame_creates_engineered_features() -> None:
@@ -44,7 +44,7 @@ def test_build_feature_frame_includes_fin_de_mes() -> None:
 
 
 def test_build_daily_prediction_payloads_returns_message_shape() -> None:
-    payloads = build_daily_prediction_payloads(
+    payloads = PredecirVentasUseCase(DummySalesRepository()).ejecutar(
         fecha_inicio="2026-07-05",
         fecha_fin="2026-07-06",
         dias_festivos=[],
@@ -97,27 +97,22 @@ def test_train_sales_forecast_model_returns_predictor() -> None:
     assert hasattr(model, "predict")
 
 
-def test_predict_sales_forecast_routes_inference_through_adapter(monkeypatch) -> None:
-    class Predictor:
-        def predict(self, features):
-            assert list(features.columns) == ["dia_semana"]
-            return [42.0]
+class DummySalesRepository:
+    def obtenerPrediccionVentas(self, datos: dict) -> list[float]:
+        return [42.0]
 
-    monkeypatch.setattr(
-        PrediccionVentasAdapter,
-        "_load_model",
-        lambda self, path=None: {
-            "model": Predictor(),
-            "feature_columns": ["dia_semana"],
+
+def test_predict_sales_forecast_routes_inference_through_repository() -> None:
+    payload = PredecirVentasUseCase(DummySalesRepository()).ejecutar(
+        fecha_inicio="2026-07-05",
+        fecha_fin="2026-07-05",
+        weather_forecast_by_date={
+            "2026-07-05": {
+                "temperatura_max": 28.5,
+                "humedad": 65,
+                "condicion_clima": "soleado",
+            }
         },
     )
 
-    result = predict_sales_forecast(
-        [{
-            "fecha": "2026-07-05",
-            "evento_festivo": False,
-            "condicion_clima": "soleado",
-        }]
-    )
-
-    assert result[0]["ventas_proyectadas"] == 42.0
+    assert payload["message"][0]["ventas_previstas"] == 42.0

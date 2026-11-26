@@ -3,7 +3,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from src.infraestructura.api.dependencies import permiso_requerido
-from src.shell.adapters.requests.reserva_request import (ReservaRequest,
+from src.infraestructura.adapters.requests.reserva_request import (ReservaRequest,
                                                          ReservaUpdateRequest)
 
 from ..services.reserva_service import (actualizar_reserva, crear_reserva,

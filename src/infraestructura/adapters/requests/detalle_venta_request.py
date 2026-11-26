@@ -2,7 +2,7 @@ from typing import Optional
 
 from pydantic import BaseModel
 
-from src.shell.adapters.requests.producto_request import ProductoRequest
+from src.infraestructura.adapters.requests.producto_request import ProductoRequest
 
 
 # =============================================================================

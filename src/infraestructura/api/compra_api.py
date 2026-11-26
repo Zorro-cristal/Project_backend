@@ -2,10 +2,10 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from src.infraestructura.adapters.requests.compra_request import (
+    CompraRequest, CompraUpdateRequest)
 from src.infraestructura.api.dependencies import permiso_requerido
 from src.shell.adapters.database.generic_crud import get as crud_get
-from src.shell.adapters.requests.compra_request import (CompraRequest,
-                                                        CompraUpdateRequest)
 from src.shell.flujo.compra.consultarCompra import obtener_compra_con_detalles
 
 from ..services.compra_service import (actualizar_compra,
@@ -30,7 +30,7 @@ async def actualizarCompraApi(id: int, requestBody: CompraUpdateRequest, current
 
 
 @router.patch("/{id}", dependencies=[Depends(permiso_requerido('Compras', 'editar'))], summary="Actualizar compra parcialmente", description="Actualiza parcialmente una compra existente por su ID.")
-async def patchCompraApi(id: int, requestBody: CompraUpdateRequest, current_user: dict = Depends(permiso_requerido('compra', 'editar'))):
+async def patchCompraApi(id: int, requestBody: CompraUpdateRequest, current_user: dict = Depends(permiso_requerido('Compras', 'editar'))):
     return await actualizarCompraApi(id, requestBody, current_user)
 
 
@@ -107,7 +107,7 @@ async def obtenerComprasApi(
     return {"message": result}
 
 
-@router.get("/{id}", dependencies=[Depends(permiso_requerido('compra', 'leer'))], summary="Obtener compra por ID", description="Obtiene una compra específica por su ID, incluyendo sus detalles.")
+@router.get("/{id}", dependencies=[Depends(permiso_requerido('Compras', 'leer'))], summary="Obtener compra por ID", description="Obtiene una compra específica por su ID, incluyendo sus detalles.")
 async def obtenerCompraPorIdApi(id: int):
     # Ya incluye detalles por defecto
     result = await obtener_compra_con_detalles(id)
@@ -117,7 +117,7 @@ async def obtenerCompraPorIdApi(id: int):
     return {"message": result}
 
 
-@router.get("/{id}/detalleCompra", dependencies=[Depends(permiso_requerido('compra', 'leer'))], summary="Obtener detalles de compra", description="Obtiene solo los detalle_compra asociados a una compra.")
+@router.get("/{id}/detalleCompra", dependencies=[Depends(permiso_requerido('Compras', 'leer'))], summary="Obtener detalles de compra", description="Obtiene solo los detalle_compra asociados a una compra.")
 async def obtenerDetalleCompraPorIdApi(id: int):
     result = await obtener_compra_con_detalles(id, solo_detalles=True)
     return {"message": result}

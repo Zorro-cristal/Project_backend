@@ -1,18 +1,17 @@
 from datetime import datetime, timezone
 from typing import Optional
 
+from src.domain.services.reference_validation_service import \
+    validar_fk_existente
 from src.shell.flujo.detalle_compra.crearActualizarDetalleCompra import \
     crear_o_actualizar_detalle_compra
-from src.shell.utils import validar_fk_existente
 
 from ..models.compra import Compra
 from ..models.cuota_compra import CuotaCompra
 from ..repositories.compra_repository import actualizarCompra, obtenerCompra
 from ..repositories.detalle_compra_repository import obtenerDetalleCompra
 from .cuota_compra_service import calcular_saldo_fifo, crear_cuotas_para_compra
-from .detalle_compra_service import crear_detalle_compra
 from .local_service import obtener_locales
-from .pago_compra_service import registrar_pago_contado
 from .producto_service import obtener_productos
 from .proveedor_service import obtener_proveedores
 
@@ -235,12 +234,16 @@ async def crear_compra_con_pago(payload: dict) -> dict:
             raise ValueError(f"Caja con ID {id_cajafk} no existe o no tiene id_usuariofk")
 
     # Registrar automáticamente el pago total (tipo=1 = Contado)
-    pago = await registrar_pago_contado(
-        id_compra=id_compra,
-        monto_total=monto_total,
-        id_cajafk=id_cajafk,
-        id_usuariofk=id_usuariofk,
-    )
+    from ..repositories.pago_compra_repository import actualizarPagoCompra
+
+    pago = await actualizarPagoCompra({
+        'estado': 1,
+        'tipo': 2,
+        'monto': monto_total,
+        'fecha': datetime.now(timezone.utc).isoformat(),
+        'id_comprafk': id_compra,
+        'id_cajafk': id_cajafk,
+    })
 
     return {
         'compra': resultado,

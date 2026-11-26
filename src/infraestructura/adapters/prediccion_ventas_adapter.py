@@ -1,7 +1,7 @@
+import io
 from pathlib import Path
 from typing import Any, Dict
 
-import io
 import joblib
 import pandas as pd
 from sklearn.metrics import mean_absolute_error
@@ -26,6 +26,34 @@ class PrediccionVentasAdapter:
         buffer = io.BytesIO()
         joblib.dump(payload, buffer)
         return buffer.getvalue()
+
+    @staticmethod
+    def guardar_modelo_remoto(payload: Dict[str, Any]) -> None:
+        settings = get_settings()
+        supabase = get_supabase_client()
+        storage = supabase.storage.from_(settings.SUPABASE_STORAGE_BUCKET_VENTAS_MODELS)
+        data = PrediccionVentasAdapter.serializar_payload(payload)
+        object_path = settings.SUPABASE_STORAGE_OBJECT_VENTAS_MODEL
+
+        try:
+            storage.upload(
+                path=object_path,
+                file=data,
+                file_options={"content-type": "application/octet-stream"},
+            )
+        except Exception as exc:
+            message = str(exc)
+            if "409" not in message and "Duplicate" not in message and "already exists" not in message:
+                raise
+            try:
+                storage.remove(object_path)
+            except Exception:
+                pass
+            storage.upload(
+                path=object_path,
+                file=data,
+                file_options={"content-type": "application/octet-stream"},
+            )
 
     def _load_model(self, path: str | Path | None = None) -> Dict[str, Any]:
         try:
@@ -67,10 +95,15 @@ class PrediccionVentasAdapter:
             raise ValueError("No se pudo convertir la descarga a bytes.") from exc
 
     def obtenerPrediccionVentas(self, datos_entrada: Dict[str, Any]) -> list[float]:
-        features = pd.DataFrame(datos_entrada["features"])
-        expected_columns = self.model.get("feature_columns", [])
-        if expected_columns:
-            features = features.reindex(columns=expected_columns, fill_value=0)
+        records = datos_entrada.get("features", [])
+        if not records:
+            return []
+
+        features = pd.DataFrame(records)
+        feature_columns = self.model.get("feature_columns")
+        if feature_columns:
+            features = features.reindex(columns=feature_columns, fill_value=0)
+
         predictions = self.model["model"].predict(features)
         return [float(value) for value in predictions]
 
@@ -80,6 +113,8 @@ class PrediccionVentasAdapter:
         features: pd.DataFrame,
         targets: pd.Series,
     ) -> float:
+        predictions = model.predict(features)
+        return float(mean_absolute_error(targets, predictions))
         predictions = model.predict(features)
         return float(mean_absolute_error(targets, predictions))
 

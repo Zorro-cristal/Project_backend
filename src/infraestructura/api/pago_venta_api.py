@@ -3,7 +3,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Query
 
 from src.infraestructura.api.dependencies import permiso_requerido
-from src.shell.adapters.requests.pago_venta_request import (
+from src.infraestructura.adapters.requests.pago_venta_request import (
     PagoVentaRequest, PagoVentaUpdateRequest, RegistroPagoContadoRequest,
     RegistroPagoCuotaRequest)
 

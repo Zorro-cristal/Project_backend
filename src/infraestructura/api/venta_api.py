@@ -2,10 +2,10 @@ from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from src.infraestructura.adapters.requests.venta_request import (
+    VentaBase, VentaUpdateRequest)
 from src.infraestructura.api.dependencies import permiso_requerido
 from src.shell.adapters.database.generic_crud import get as crud_get
-from src.shell.adapters.requests.venta_request import (VentaBase,
-                                                       VentaUpdateRequest)
 
 from ..services.vendedor_service import obtener_vendedores
 from ..services.venta_service import (actualizar_venta, crear_venta,
@@ -43,13 +43,13 @@ async def patchVentaApi(id: int, requestBody: VentaUpdateRequest):
 
 @router.post(
     "/",
-    dependencies=[Depends(permiso_requerido("venta", "crear"))],
+    dependencies=[Depends(permiso_requerido('Ventas', "crear"))],
     summary="Crear venta",
     description="Crea una nueva venta.",
 )
 async def agregarVentaApi(
     requestBody: VentaBase,
-    current_user: dict = Depends(permiso_requerido("venta", "crear")),
+    current_user: dict = Depends(permiso_requerido('Ventas', "crear")),
 ):
     payload = requestBody.model_dump()
 
@@ -104,7 +104,7 @@ async def agregarVentaApi(
 
 @router.get(
     "/",
-    dependencies=[Depends(permiso_requerido("venta", "leer"))],
+    dependencies=[Depends(permiso_requerido('Ventas', "leer"))],
     summary="Obtener ventas",
     description="Obtiene una lista de ventas con filtros opcionales.",
     response_model=VentaListResponse,
@@ -177,7 +177,7 @@ async def obtenerVentasApi(
 
 @router.get(
     "/{id}",
-    dependencies=[Depends(permiso_requerido('venta', 'leer'))],
+    dependencies=[Depends(permiso_requerido('Ventas', 'leer'))],
     summary="Obtener venta por ID",
     description="Obtiene una venta específica por su ID. Usa include=detalleVenta para incluir detalles.",
     response_model=VentaSingleResponse,
@@ -200,7 +200,7 @@ async def obtenerVentaPorIdApi(
 
 
 
-@router.get("/{id}/detalleVenta", dependencies=[Depends(permiso_requerido('venta', 'leer'))], summary="Obtener detalles de venta", description="Obtiene solo el detalle_venta asociado a una venta.")
+@router.get("/{id}/detalleVenta", dependencies=[Depends(permiso_requerido('Ventas', 'leer'))], summary="Obtener detalles de venta", description="Obtiene solo el detalle_venta asociado a una venta.")
 async def obtenerDetalleVentaPorVentaIdApi(id: int):
     filtros = {"id_ventafk": id}
     result = await obtener_detalle_venta_por_venta_id(filtros)
@@ -209,10 +209,10 @@ async def obtenerDetalleVentaPorVentaIdApi(id: int):
 
 # Endpoints específicos para ventas con crédito (ahora redundantes - usar POST / con tipo_credito)
 
-@router.post("/contado", dependencies=[Depends(permiso_requerido('venta', 'crear'))], summary="Crear venta al contado", description="Crea una venta al contado y registra el pago automáticamente.")
+@router.post("/contado", dependencies=[Depends(permiso_requerido('Ventas', 'crear'))], summary="Crear venta al contado", description="Crea una venta al contado y registra el pago automáticamente.")
 async def crearVentaContadoApi(
     requestBody: VentaBase,
-    current_user: dict = Depends(permiso_requerido("venta", "crear")),
+    current_user: dict = Depends(permiso_requerido('Ventas', "crear")),
 ):
     payload = requestBody.model_dump()
 
@@ -230,10 +230,10 @@ async def crearVentaContadoApi(
     return {"message": result}
 
 
-@router.post("/credito", dependencies=[Depends(permiso_requerido('venta', 'crear'))], summary="Crear venta a crédito", description="Crea una venta a crédito y genera las cuotas automáticamente.")
+@router.post("/credito", dependencies=[Depends(permiso_requerido('Ventas', 'crear'))], summary="Crear venta a crédito", description="Crea una venta a crédito y genera las cuotas automáticamente.")
 async def crearVentaCreditoApi(
     requestBody: VentaBase,
-    current_user: dict = Depends(permiso_requerido("venta", "crear")),
+    current_user: dict = Depends(permiso_requerido('Ventas', "crear")),
 ):
     payload = requestBody.model_dump()
 
@@ -251,7 +251,7 @@ async def crearVentaCreditoApi(
     return {"message": result}
 
 
-@router.get("/{id}/calcular-saldo", dependencies=[Depends(permiso_requerido('venta', 'leer'))], summary="Calcular saldo de venta crédito", description="Calcula el saldo pendiente de una venta a crédito usando lógica FIFO.")
+@router.get("/{id}/calcular-saldo", dependencies=[Depends(permiso_requerido('Ventas', 'leer'))], summary="Calcular saldo de venta crédito", description="Calcula el saldo pendiente de una venta a crédito usando lógica FIFO.")
 async def calcularSaldoVentaApi(id: int):
     """Calcula el saldo restante de una venta a crédito aplicando lógica FIFO."""
     from ..services.cuota_venta_service import calcular_saldo_fifo
@@ -269,8 +269,14 @@ async def calcularSaldoVentaApi(id: int):
 
 from pydantic import BaseModel, Field
 
-from src.infraestructura.services.prediccion_ventas_service import (
-    build_daily_prediction_payloads, train_and_save_sales_forecast_model)
+from src.application.use_cases.predicciones.predecir_ventas import \
+    PredecirVentasUseCase
+from src.application.use_cases.predictions.train_sales_forecast import \
+    train_and_save_sales_forecast_model
+from src.infraestructura.adapters.prediccion_ventas_adapter import \
+    PrediccionVentasAdapter
+from src.infraestructura.repositories.prediccion_ventas_repository import \
+    PrediccionVentasRepositoryImpl
 
 
 class TrainingRequest(BaseModel):
@@ -307,7 +313,8 @@ async def predecir_ventas(
     dias_festivos: list[str] | None = Query(None, description="Fechas festivas opcionales en formato YYYY-MM-DD"),
 ) -> dict[str, Any]:
     try:
-        return build_daily_prediction_payloads(
+        repository = PrediccionVentasRepositoryImpl(PrediccionVentasAdapter())
+        return PredecirVentasUseCase(repository).ejecutar(
             fecha_inicio=fecha_inicio,
             fecha_fin=fecha_fin,
             dias_festivos=dias_festivos or [],

@@ -93,16 +93,18 @@ class UsuarioRepositoryImpl(UsuarioRepository):
         )
 
 
-async def obtenerUsuarios(filtros: Optional[Dict[str, Any]] = None, limite: int = 100, offset: int = 0, columnas: str = "*"):
+async def obtenerUsuarios(
+    filtros: Optional[Dict[str, Any]] = None,
+    limite: int = 100,
+    offset: int = 0,
+    columnas: str = "*",
+) -> List[Dict[str, Any]]:
     repo = UsuarioRepositoryImpl()
     usuarios = await repo.obtener_por_filtros(filtros, limite, offset)
     return [
-        {k: v for k, v in u.__dict__.items() if k != 'contra'} for u in usuarios
-    ]k: v for k, v in u.items() if k != 'contra'} for u in usuarios
-    ]
+        {
             "id": usuario.id,
             "alias": usuario.alias,
-            "contra": usuario.contra,
             "estado": usuario.estado,
             "fecha_creado": usuario.fecha_creado,
             "id_rolfk": usuario.id_rol,

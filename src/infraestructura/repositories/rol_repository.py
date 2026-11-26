@@ -1,5 +1,7 @@
-from typing import Optional, Union
-from ..models.rol import Rol
+from typing import Any, Dict, List, Optional, Union
+
+from src.domain.entities.rol import Rol
+from src.domain.repositories.rol_repository import RolRepository
 from src.shell.adapters.database.generic_crud import get, insert, update
 from src.shell.utils import prepararPayloadDb
 
@@ -13,6 +15,7 @@ class RolRepositoryImpl(RolRepository):
         return Rol(
             id=item.get("id"),
             nombre=item.get("nombre"),
+            observacion=item.get("observacion", ""),
             estado=item.get("estado")
         )
 
@@ -28,6 +31,7 @@ class RolRepositoryImpl(RolRepository):
             Rol(
                 id=item.get("id"),
                 nombre=item.get("nombre"),
+                observacion=item.get("observacion", ""),
                 estado=item.get("estado")
             ) for item in results
         ]
@@ -38,6 +42,7 @@ class RolRepositoryImpl(RolRepository):
         return Rol(
             id=result.get("id"),
             nombre=rol.nombre,
+            observacion=rol.observacion,
             estado=rol.estado
         )
 
@@ -46,6 +51,43 @@ class RolRepositoryImpl(RolRepository):
         result = await update('roles', id, payload)
         return Rol(
             id=id,
-            nombre=datos.get("nombre"),
+            nombre=datos.get("nombre", ""),
+            observacion=datos.get("observacion", ""),
             estado=datos.get("estado", 1)
         )
+
+
+async def obtenerRol(
+    filtros: Optional[Dict[str, Any]] = None,
+    limite: int = 100,
+    offset: int = 0,
+    columnas: str = "*",
+) -> List[Dict[str, Any]]:
+    repo = RolRepositoryImpl()
+    roles = await repo.obtener_por_filtros(filtros, limite, offset)
+    return [
+        {
+            "id": rol.id,
+            "nombre": rol.nombre,
+            "observacion": rol.observacion,
+            "estado": rol.estado,
+        }
+        for rol in roles
+    ]
+
+
+async def actualizarRol(datos: Union[Rol, Dict[str, Any]], id: Optional[int] = None):
+    repo = RolRepositoryImpl()
+    if isinstance(datos, Rol):
+        return await repo.guardar(datos)
+
+    if id is None:
+        rol = Rol(
+            nombre=datos.get("nombre", ""),
+            observacion=datos.get("observacion", ""),
+            estado=datos.get("estado", 1),
+        )
+        return await repo.guardar(rol)
+
+    return await repo.actualizar(id, datos)
+

@@ -3,17 +3,21 @@ import logging
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from pydantic import ValidationError
 
-from ..adapters.websocket_adapter import WebSocketAdapter
-from ..application.use_cases.printer.process_print_ack import \
+from src.application.use_cases.printer.process_print_ack import \
     ProcessPrintAckUseCase
+
+from ..adapters.websocket_adapter import WebSocketAdapter
 from ..services.print_service import (build_ticket_payload, dispatch_print_job,
                                       get_pending_print_orders)
 from ..websockets.connection_manager import connection_manager
 
 # Initialize the adapter with the singleton manager
 ws_adapter = WebSocketAdapter(connection_manager)
-# Initialize use case (mocking update_order_service for now, will be properly injected later)
-process_print_ack_use_case = ProcessPrintAckUseCase(update_order_service=None) 
+from ..repositories.orden_repository import actualizarOrden
+
+process_print_ack_use_case = ProcessPrintAckUseCase(
+    update_order_service=actualizarOrden,
+)
 from .schemas.printer_schemas import PrintAck
 
 logger = logging.getLogger(__name__)
@@ -134,4 +138,4 @@ async def printer_websocket_endpoint(websocket: WebSocket, id_local: str):
     except Exception as exc:
         logger.exception(f"Error en WebSocket de local {id_local}: {exc}")
     finally:
-        await ws_adapter.disconnect(id_local)
+        await ws_adapter.disconnect(id_local, websocket)

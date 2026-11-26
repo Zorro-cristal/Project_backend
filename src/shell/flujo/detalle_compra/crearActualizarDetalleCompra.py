@@ -1,7 +1,8 @@
 import logging
 
-from src.infraestructura.services.detalle_compra_service import (
-    actualizar_detalle_compra, crear_detalle_compra)
+from src.infraestructura.models.detalle_compra import Detalle_compra
+from src.infraestructura.repositories.detalle_compra_repository import \
+    actualizarDetalleCompra
 from src.infraestructura.services.stock_service import crear_stock
 
 logger = logging.getLogger(__name__)
@@ -69,7 +70,12 @@ async def crear_o_actualizar_detalle_compra(payload: dict):
         raise ValueError('Se requiere datos del stock para crear un nuevo registro')
 
     logger.info(f"Payload final antes de crear detalle_compra: {payload}")
-    return await crear_detalle_compra(payload)
+    valid_fields = {
+        key: value
+        for key, value in payload.items()
+        if key in Detalle_compra.__annotations__
+    }
+    return await actualizarDetalleCompra(Detalle_compra(**valid_fields))
 
 
 async def actualizar_detalle_compra_por_id(id_detalle: int, payload: dict):
@@ -106,4 +112,4 @@ async def actualizar_detalle_compra_por_id(id_detalle: int, payload: dict):
         raise ValueError('Se requiere datos del stock para crear un nuevo registro')
 
     logger.info(f"Payload final para actualizar detalle_compra: {payload}")
-    return await actualizar_detalle_compra(id_detalle, payload)
+    return await actualizarDetalleCompra(payload, id_detalle)

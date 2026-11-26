@@ -5,10 +5,11 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from src.infraestructura.services.prediccion_ventas_service import (
-    build_daily_prediction_payloads,
-    train_and_save_sales_forecast_model,
-)
+from src.application.use_cases.predictions.train_sales_forecast import \
+    train_and_save_sales_forecast_model
+from src.application.use_cases.predicciones.predecir_ventas import PredecirVentasUseCase
+from src.infraestructura.adapters.prediccion_ventas_adapter import PrediccionVentasAdapter
+from src.infraestructura.repositories.prediccion_ventas_repository import PrediccionVentasRepositoryImpl
 
 router = APIRouter()
 
@@ -45,7 +46,8 @@ async def predecir_ventas(
     dias_festivos: list[str] | None = Query(None, description="Fechas festivas opcionales en formato YYYY-MM-DD"),
 ) -> dict[str, Any]:
     try:
-        return build_daily_prediction_payloads(
+        repository = PrediccionVentasRepositoryImpl(PrediccionVentasAdapter())
+        return PredecirVentasUseCase(repository).ejecutar(
             fecha_inicio=fecha_inicio,
             fecha_fin=fecha_fin,
             dias_festivos=dias_festivos or [],

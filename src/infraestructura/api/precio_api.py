@@ -2,17 +2,17 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, Query
 
+from src.infraestructura.adapters.requests.precio_request import (
+    PrecioRequest, PrecioUpdateRequest)
 from src.infraestructura.api.dependencies import permiso_requerido
-from src.shell.adapters.requests.precio_request import (PrecioRequest,
-                                                        PrecioUpdateRequest)
 
 from ..services.precio_service import (actualizar_precio, crear_precio,
                                        obtener_precios)
 
 router = APIRouter()
 
-@router.put("/{id}", dependencies=[Depends(permiso_requerido('precio', 'editar'))], summary="Actualizar precio", description="Actualiza un precio existente por su ID.")
-async def actualizarPrecioApi(id: int, requestBody: PrecioUpdateRequest, current_user: dict = Depends(permiso_requerido('precio', 'editar'))):
+@router.put("/{id}", dependencies=[Depends(permiso_requerido('Precio', 'editar'))], summary="Actualizar precio", description="Actualiza un precio existente por su ID.")
+async def actualizarPrecioApi(id: int, requestBody: PrecioUpdateRequest, current_user: dict = Depends(permiso_requerido('Precio', 'editar'))):
     payload = requestBody.model_dump(exclude_unset=True)
     
     # Propagar el actor autenticado antes de persistir
@@ -24,12 +24,12 @@ async def actualizarPrecioApi(id: int, requestBody: PrecioUpdateRequest, current
     result = await actualizar_precio(id, payload)
     return {"message": result}
 
-@router.patch("/{id}", dependencies=[Depends(permiso_requerido('precio', 'editar'))], summary="Actualizar precio parcialmente", description="Actualiza parcialmente un precio existente por su ID.")
-async def patchPrecioApi(id: int, requestBody: PrecioUpdateRequest, current_user: dict = Depends(permiso_requerido('precio', 'editar'))):
+@router.patch("/{id}", dependencies=[Depends(permiso_requerido('Precio', 'editar'))], summary="Actualizar precio parcialmente", description="Actualiza parcialmente un precio existente por su ID.")
+async def patchPrecioApi(id: int, requestBody: PrecioUpdateRequest, current_user: dict = Depends(permiso_requerido('Precio', 'editar'))):
     return await actualizarPrecioApi(id, requestBody, current_user)
 
-@router.post("/", dependencies=[Depends(permiso_requerido('precio', 'crear'))], summary="Crear precio", description="Crea un nuevo precio.")
-async def agregarPrecioApi(requestBody: PrecioRequest, current_user: dict = Depends(permiso_requerido('precio', 'crear'))):
+@router.post("/", dependencies=[Depends(permiso_requerido('Precio', 'crear'))], summary="Crear precio", description="Crea un nuevo precio.")
+async def agregarPrecioApi(requestBody: PrecioRequest, current_user: dict = Depends(permiso_requerido('Precio', 'crear'))):
     payload = requestBody.model_dump()
     
     # Propagar el actor autenticado antes de persistir

@@ -3,6 +3,8 @@ from typing import Any, Dict, List
 
 from src.domain.entities.venta import Venta
 from src.domain.repositories.venta_repository import VentaRepository
+from src.domain.services.reference_validation_service import \
+    validar_fk_existente
 from src.infraestructura.services.cuota_venta_service import \
     crear_cuotas_para_venta
 from src.infraestructura.services.detalle_venta_service import (
@@ -11,7 +13,6 @@ from src.infraestructura.services.pago_venta_service import \
     registrar_pago_contado
 from src.infraestructura.services.timbrado_service import \
     emitir_cod_num_venta_srv
-from src.shell.utils import validar_fk_existente
 
 
 class CrearVentaUseCase:

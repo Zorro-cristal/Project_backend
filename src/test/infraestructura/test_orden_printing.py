@@ -1,11 +1,14 @@
 import logging
 from datetime import datetime, timezone
-from typing import Optionali import printer_api
+from typing import Optionali, import, printer_api
+
 from src.infraestructura.services import orden_service, print_service
-from ..repositories.mesa_repository import obtenerMesa import ConnectionManager
+
+from ..repositories.mesa_repository import (ConnectionManager, import,
+                                            obtenerMesa)
 from ..repositories.orden_repository import actualizarOrden
+from ..services.orden_service import DummyWebSocket:, obtener_orden_por_idclass
 from ..websockets.connection_manager import connection_manager
-from ..services.orden_service import obtener_orden_por_idclass DummyWebSocket:
 
 logger = logging.getLogger(__name__)        self.sent = []
 
@@ -220,7 +223,7 @@ _impresion": "PENDIENTE"}]
                     "estado_impresion": updates["estado_impresion"],
                     "last_print_error": updates["last_print_error"]
                 }
-                connection_manager.send_notification(str(id_local), notification)
+                await connection_manager.send_notification(str(id_local), notification)
                 logger.info(f"Notificación de estado enviada al local {id_local} para la orden {job_id}")
 
     except Exception as exc:

@@ -1,61 +1,39 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from src.infraestructura.adapters.requests.cuota_compra_request import (
+    CuotaCompraUpdateRequest, GenerarCuotasRequest)
 from src.infraestructura.api.dependencies import permiso_requerido
-from src.shell.adapters.requests.cuota_compra_request import \
-    CuotaCompraUpdateRequest
-from src.shell.adapters.requests.cuota_venta_request import \
-    GenerarCuotasRequest
+from src.infraestructura.models.cuota_compra import CuotaCompra
 
-from ..services.compra_service import \
-    obtener_compras  # This might be needed for some logic, but let's see if we can avoid it.
-from ..use_cases.compras.gestionar_cuotas_use_case import \
-    GestionarCuotasUseCase
+from ..services.cuota_compra_service import (actualizar_cuota_compra,
+                                             calcular_saldo_fifo,
+                                             crear_cuotas_para_compra,
+                                             recalcular_estado_cuotas)
 
 router = APIRouter()
-gestionar_cuotas = GestionarCuotasUseCase(None) # Will need to inject properly or use a factory/container. For now, I will just instantiate with dummy and fix later or find the right way.
 
-# Since I don't have a DI container set up in this snippet, I'll manually handle it for now or assume there's a way to get it.
-# Actually, I should probably use a factory or similar if available. 
-# Let's see how other APIs are structured. They seem to import services directly.
 
-@router.post("/{id}/generar-cuotas", dependencies=[Depends(permiso_requerido('Compras', 'crear'))], summary="Generar cuotas compra", description="Genera cuotas automáticamente para una compra a crédito.")
+@router.post("/{id}/generar-cuotas", dependencies=[Depends(permiso_requerido('Cuotas_compra', 'crear'))], summary="Generar cuotas compra", description="Genera cuotas automáticamente para una compra a crédito.")
 async def generarCuotasCompraApi(id: int, requestBody: GenerarCuotasRequest, current_user: dict = Depends(permiso_requerido('Compras', 'crear'))):
     payload = requestBody.model_dump()
     actor_id = current_user.get("id")
     if actor_id is None:
         raise HTTPException(status_code=401, detail="No se pudo determinar el usuario autenticado.")
-    payload["actualizado_por"] = actor_id
-    
-    # We need to instantiate the use case with a real repository. 
-    # Since I don't have a container, I'll have to find where these are instantiated or create a simple factory.
-    from src.domain.repositories.cuota_compra_repository import \
-        CuotaCompraRepositoryImpl  # Need to check if this exists
 
-    # Let's look for the implementation first.
-router = APIRouter()
-
-
-@router.post("/{id}/generar-cuotas", dependencies=[Depends(permiso_requerido('Compras', 'crear'))], summary="Generar cuotas compra", description="Genera cuotas automáticamente para una compra a crédito.")
-async def generarCuotasCompraApi(id: int, requestBody: GenerarCuotasRequest, current_user: dict = Depends(permiso_requerido('Compras', 'crear'))):
-    payload = requestBody.model_dump()
-    actor_id = current_user.get("id")
-    if actor_id is None:
-        raise HTTPException(status_code=401, detail="No se pudo determinar el usuario autenticado.")
-    payload["actualizado_por"] = actor_id
-    cuotas = await crear_cuotas_para_compra(
-        id_compra=id,
-        total_cuotas=payload['total_cuotas'],
-        monto_cuota=payload['monto_cuota'],
-        fecha_inicio=payload['fecha_inicio'],
-        id_usuariofk=payload.get('id_usuariofk'),
-        descuento=payload.get('descuento', 0),
-        interes=payload.get('interes', 0),
+    cuota_base = CuotaCompra(
+        id_comprafk=id,
+        total_cuotas=payload["total_cuotas"],
+        monto_cuota=payload["monto_cuota"],
+        fecha_inicio=payload["fecha_inicio"],
+        id_usuariofk=payload.get("id_usuariofk") or actor_id,
+        descuento=payload.get("descuento", 0),
+        interes=payload.get("interes", 0),
     )
-
+    cuotas = await crear_cuotas_para_compra(cuota_base)
     return {"message": cuotas}
 
 
-@router.put("/{id}", dependencies=[Depends(permiso_requerido('Compras', 'editar'))], summary="Actualizar cuota compra", description="Actualiza una cuota de compra existente por su ID.")
+@router.put("/{id}", dependencies=[Depends(permiso_requerido('Cuotas_compra', 'editar'))], summary="Actualizar cuota compra", description="Actualiza una cuota de compra existente por su ID.")
 async def actualizarCuotaCompraApi(id: int, requestBody: CuotaCompraUpdateRequest, current_user: dict = Depends(permiso_requerido('Compras', 'editar'))):
     payload = requestBody.model_dump(exclude_unset=True)
     actor_id = current_user.get("id")
@@ -69,7 +47,7 @@ async def actualizarCuotaCompraApi(id: int, requestBody: CuotaCompraUpdateReques
     return {"message": resultado}
 
 
-@router.post("/{id}/recalcular", dependencies=[Depends(permiso_requerido('Compras', 'leer'))], summary="Recalcular estado cuotas compra", description="Recalcula el estado de las cuotas de la compra usando lógica FIFO (cobertura acumulada).")
+@router.post("/{id}/recalcular", dependencies=[Depends(permiso_requerido('Cuotas_compra', 'leer'))], summary="Recalcular estado cuotas compra", description="Recalcula el estado de las cuotas de la compra usando lógica FIFO (cobertura acumulada).")
 async def recalcularCuotasCompraApi(id: int, total_pagado: float = Query(..., description="Total de dinero pagado")):
     resultado = await recalcular_estado_cuotas(id, total_pagado)
     return {"message": resultado}
@@ -77,7 +55,7 @@ async def recalcularCuotasCompraApi(id: int, total_pagado: float = Query(..., de
 
 @router.get(
     "/{id_compra}/informacion",
-    dependencies=[Depends(permiso_requerido('compra', 'leer'))],
+    dependencies=[Depends(permiso_requerido('Cuotas_compra', 'leer'))],
     summary="Información cuotas compra",
     description="Retorna información consolidada de cuotas/pagos/compra con el mismo shape que cuota_venta.",
 )

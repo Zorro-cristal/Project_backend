@@ -3,10 +3,10 @@ from typing import List, Optional
 
 from pydantic import BaseModel, Field
 
-from src.shell.adapters.requests.cliente_request import ClienteRequest
-from src.shell.adapters.requests.detalle_venta_request import \
+from src.infraestructura.adapters.requests.cliente_request import ClienteRequest
+from src.infraestructura.adapters.requests.detalle_venta_request import \
     DetalleVentaRequest
-from src.shell.adapters.requests.local_request import LocalRequest
+from src.infraestructura.adapters.requests.local_request import LocalRequest
 
 
 # =============================================================================

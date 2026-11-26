@@ -2,7 +2,7 @@ from typing import Optional
 
 from pydantic import BaseModel
 
-from src.shell.adapters.requests.cliente_request import (ClienteRequest,
+from src.infraestructura.adapters.requests.cliente_request import (ClienteRequest,
                                                          ClienteUpdateRequest)
 
 

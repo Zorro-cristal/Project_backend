@@ -1,7 +1,7 @@
 import asyncio
 
 from src.infraestructura.api import mesa_api
-from src.shell.adapters.requests.mesa_request import MesaRequest, MesaUpdateRequest
+from src.infraestructura.adapters.requests.mesa_request import MesaRequest, MesaUpdateRequest
 
 
 def test_crear_mesa_usa_el_usuario_autenticado(monkeypatch):

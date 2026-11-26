@@ -2,9 +2,9 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from src.infraestructura.adapters.requests.rol_request import (
+    RolRequest, RolUpdateRequest)
 from src.infraestructura.api.dependencies import permiso_requerido
-from src.shell.adapters.requests.rol_request import (RolRequest,
-                                                     RolUpdateRequest)
 
 from ..services.rol_service import (actualizar_rol, crear_rol,
                                     obtener_rol_por_id, obtener_roles)
@@ -15,11 +15,11 @@ router = APIRouter()
 
 @router.put(
     "/{id}",
-    dependencies=[Depends(permiso_requerido("rol", "editar"))],
+    dependencies=[Depends(permiso_requerido('Roles', "editar"))],
     summary="Actualizar rol",
     description="Actualiza un rol existente por su ID.",
 )
-async def actualizarRolApi(id: int, requestBody: RolUpdateRequest, current_user: dict = Depends(permiso_requerido('rol', 'editar'))):
+async def actualizarRolApi(id: int, requestBody: RolUpdateRequest, current_user: dict = Depends(permiso_requerido('Roles', 'editar'))):
     payload = requestBody.model_dump(exclude_unset=True)
     
     # Propagar el actor autenticado antes de persistir
@@ -34,17 +34,17 @@ async def actualizarRolApi(id: int, requestBody: RolUpdateRequest, current_user:
 
 @router.patch(
     "/{id}",
-    dependencies=[Depends(permiso_requerido("rol", "editar"))],
+    dependencies=[Depends(permiso_requerido('Roles', "editar"))],
     summary="Actualizar rol parcialmente",
     description="Actualiza parcialmente un rol existente por su ID.",
 )
-async def patchRolApi(id: int, requestBody: RolUpdateRequest, current_user: dict = Depends(permiso_requerido('rol', 'editar'))):
+async def patchRolApi(id: int, requestBody: RolUpdateRequest, current_user: dict = Depends(permiso_requerido('Roles', 'editar'))):
     return await actualizarRolApi(id, requestBody, current_user)
 
 
 @router.post(
     "/",
-    dependencies=[Depends(permiso_requerido("rol", "crear"))],
+    dependencies=[Depends(permiso_requerido('Roles', "crear"))],
     summary="Crear rol",
     description="Crea un nuevo rol.",
 )
@@ -63,7 +63,7 @@ async def agregarRolApi(requestBody: RolRequest, current_user: dict = Depends(pe
 
 @router.get(
     "/",
-    dependencies=[Depends(permiso_requerido("rol", "leer"))],
+    dependencies=[Depends(permiso_requerido('Roles', "leer"))],
     summary="Obtener roles",
     description="Obtiene una lista de roles con filtros opcionales.",
     response_model=RolListResponse,
@@ -93,7 +93,7 @@ async def obtenerRolesApi(
 
 @router.get(
     "/{id_rol}",
-    dependencies=[Depends(permiso_requerido("rol", "leer"))],
+    dependencies=[Depends(permiso_requerido('Roles', "leer"))],
     summary="Obtener rol por ID",
     description="Obtiene la información de un rol junto con sus permisos activos (permiso.estado == 1).",
     response_model=RolSingleResponse,

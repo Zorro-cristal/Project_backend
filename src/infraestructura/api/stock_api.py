@@ -2,9 +2,9 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, Query
 
+from src.infraestructura.adapters.requests.stock_request import (
+    StockRequest, StockUpdateRequest)
 from src.infraestructura.api.dependencies import permiso_requerido
-from src.shell.adapters.requests.stock_request import (StockRequest,
-                                                       StockUpdateRequest)
 
 from ..services.stock_service import (actualizar_stock, crear_stock,
                                       obtener_stocks)
@@ -27,7 +27,7 @@ async def actualizarStockApi(id: int, requestBody: StockUpdateRequest, current_u
 
 
 @router.patch("/{id}", dependencies=[Depends(permiso_requerido('Stocks', 'editar'))], summary="Actualizar stock parcialmente", description="Actualiza parcialmente un stock existente por su ID.")
-async def patchStockApi(id: int, requestBody: StockUpdateRequest, current_user: dict = Depends(permiso_requerido('stock', 'editar'))):
+async def patchStockApi(id: int, requestBody: StockUpdateRequest, current_user: dict = Depends(permiso_requerido('Stocks', 'editar'))):
     return await actualizarStockApi(id, requestBody, current_user)
 
 

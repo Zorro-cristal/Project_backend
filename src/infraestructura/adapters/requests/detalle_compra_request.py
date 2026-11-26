@@ -2,7 +2,7 @@ from typing import Optional
 
 from pydantic import BaseModel
 
-from src.shell.adapters.requests.stock_request import StockRequest
+from src.infraestructura.adapters.requests.stock_request import StockRequest
 
 
 class DetalleCompraRequest(BaseModel):

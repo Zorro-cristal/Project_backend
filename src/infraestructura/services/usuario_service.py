@@ -1,9 +1,10 @@
+from src.infraestructura.repositories.rol_repository import obtenerRol
+from src.infraestructura.repositories.usuario_repository import \
+    UsuarioRepositoryImpl
 from src.shared.security.password_hasher import hash_password
 from src.shell.utils import attach_related
 
 from ..models.usuario import Usuario
-from src.domain.repositories.rol_repository import obtenerRol
-from src.infraestructura.repositories.usuario_repository import UsuarioRepositoryImpl
 from .persona_service import (actualizar_persona, crear_persona,
                               obtener_personas)
 from .rol_service import obtener_roles

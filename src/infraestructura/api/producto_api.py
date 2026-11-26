@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from src.infraestructura.api.dependencies import permiso_requerido
 from src.infraestructura.services.producto_service import ProductoReferenciaInvalida
 from src.shell.adapters.database.generic_crud import get as crud_get
-from src.shell.adapters.requests.producto_request import (
+from src.infraestructura.adapters.requests.producto_request import (
     ProductoRequest, ProductoUpdateRequest)
 from src.shell.flujo.producto.consultarProducto import (
     attach_precios_a_detalles, obtener_producto_con_detalles,

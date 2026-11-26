@@ -5,8 +5,8 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from src.infraestructura.repositories.permiso_repository import \
     PermisoRepositoryImpl
+from src.infraestructura.repositories.usuario_repository import obtenerUsuarios
 from src.infraestructura.services.rol_service import obtener_roles
-from src.infraestructura.services.usuario_service import obtener_usuarios
 from src.shared.security.auth_handler import decodificar_token
 
 
@@ -32,7 +32,7 @@ async def get_current_user(auth: HTTPAuthorizationCredentials = Depends(security
         )
 
     user_id = payload.get("sub")
-    usuarios = await obtener_usuarios({"id": user_id})
+    usuarios = await obtenerUsuarios({"id": user_id})
     if not usuarios:
         raise HTTPException(status_code=404, detail="Usuario no encontrado")
 

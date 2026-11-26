@@ -1,5 +1,6 @@
-from src.shell.utils import (attach_grouped, attach_related,
-                             validar_fk_existente)
+from src.domain.services.reference_validation_service import \
+    validar_fk_existente
+from src.shell.utils import attach_grouped, attach_related
 
 from ..models.mesa import Mesa
 from ..repositories.mesa_repository import actualizarMesa, obtenerMesa

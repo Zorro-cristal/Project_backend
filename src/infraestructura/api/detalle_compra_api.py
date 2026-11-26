@@ -2,13 +2,14 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from src.infraestructura.api.dependencies import permiso_requerido
-from src.shell.adapters.requests.detalle_compra_request import (
+from src.infraestructura.adapters.requests.detalle_compra_request import (
     DetalleCompraRequest, DetalleCompraUpdateRequest)
+from src.infraestructura.api.dependencies import permiso_requerido
 
-from ..services.detalle_compra_service import (actualizar_detalle_compra,
-                                               crear_detalle_compra,
-                                               obtener_detalle_compras)
+from ..models.detalle_compra import Detalle_compra
+from ..repositories.detalle_compra_repository import (actualizarDetalleCompra,
+                                                      obtenerDetalleCompra)
+from ..services.stock_service import obtener_stocks
 
 router = APIRouter()
 
@@ -20,12 +21,14 @@ async def actualizarDetalleCompraApi(id: int, requestBody: DetalleCompraUpdateRe
     if actor_id is None:
         raise HTTPException(status_code=401, detail="No se pudo determinar el usuario autenticado.")
     payload["actualizado_por"] = actor_id
-    result = await actualizar_detalle_compra(id, payload)
+    if not payload:
+        raise HTTPException(status_code=400, detail="No hay campos para actualizar")
+    result = await actualizarDetalleCompra(payload, id)
     return {"message": result}
 
 
 @router.patch("/{id}", dependencies=[Depends(permiso_requerido('Compras', 'editar'))], summary="Actualizar detalle de compra parcialmente", description="Actualiza parcialmente un detalle de compra existente por su ID.")
-async def patchDetalleCompraApi(id: int, requestBody: DetalleCompraUpdateRequest, current_user: dict = Depends(permiso_requerido('compra', 'editar'))):
+async def patchDetalleCompraApi(id: int, requestBody: DetalleCompraUpdateRequest, current_user: dict = Depends(permiso_requerido('Compras', 'editar'))):
     payload = requestBody.model_dump(exclude_unset=True)
     actor_id = current_user.get("id")
     if actor_id is None:
@@ -41,7 +44,12 @@ async def agregarDetalleCompraApi(requestBody: DetalleCompraRequest, current_use
     if actor_id is None:
         raise HTTPException(status_code=401, detail="No se pudo determinar el usuario autenticado.")
     payload["actualizado_por"] = actor_id
-    result = await crear_detalle_compra(payload)
+    valid_fields = {
+        key: value
+        for key, value in payload.items()
+        if key in Detalle_compra.__annotations__
+    }
+    result = await actualizarDetalleCompra(Detalle_compra(**valid_fields))
     return {"message": result}
 
 
@@ -61,14 +69,14 @@ async def obtenerDetalleComprasApi(
     if id_stockfk is not None:
         filtros["id_stockfk"] = id_stockfk
 
-    result = await obtener_detalle_compras(filtros=filtros, columnas='*', limite=limit, offset=offset)
+    result = await obtenerDetalleCompra(filtros=filtros, columnas='*', limite=limit, offset=offset)
     return {"message": result}
 
 
 @router.get("/{id}", dependencies=[Depends(permiso_requerido('Compras', 'leer'))], summary="Obtener detalle de compra por ID", description="Obtiene un detalle de compra específico por su ID.")
 async def obtenerDetalleCompraPorIdApi(id: int):
     filtros = {"id": id}
-    result = await obtener_detalle_compras(filtros)
+    result = await obtenerDetalleCompra(filtros=filtros)
     if not result:
         return {"message": f"Detalle de compra con ID {id} no encontrado"}
     return {"message": result[0] if isinstance(result, list) else result}
@@ -77,6 +85,6 @@ async def obtenerDetalleCompraPorIdApi(id: int):
 @router.get("/Compras/{id_compra}/detalles", dependencies=[Depends(permiso_requerido('Compras', 'leer'))], summary="Obtener subproductos de compra", description="Obtiene solo los detalles de compra (detalle_compra) asociados a una compra.")
 async def obtenerDetallesCompraApi(id_compra: int):
     filtros = {"id_comprafk": id_compra}
-    result = await obtener_detalle_compras(filtros)
+    result = await obtenerDetalleCompra(filtros=filtros)
     return {"message": result}
 

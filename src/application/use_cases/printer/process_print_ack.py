@@ -1,14 +1,14 @@
-from typing import Any, Dict
-
-from ..services.print_service import actualizarOrden
+from typing import Any, Awaitable, Callable, Dict
 
 
 class ProcessPrintAckUseCase:
     """Caso de uso para procesar la confirmación de impresión (ACK)."""
 
-    def __init__(self) -> None:
-        # In a real hexagonal architecture, this would be injected via a port/repository
-        pass
+    def __init__(
+        self,
+        update_order_service: Callable[..., Awaitable[Dict[str, Any]]],
+    ) -> None:
+        self.update_order_service = update_order_service
 
     async def execute(self, ack_data: Dict[str, Any]) -> None:
         job_id = ack_data.get("job_id")
@@ -29,4 +29,4 @@ class ProcessPrintAckUseCase:
                 "last_print_error": error_message or "Fallo reportado por el cliente",
             }
 
-        await actualizarOrden(updates, job_id)
+        await self.update_order_service(updates, job_id)

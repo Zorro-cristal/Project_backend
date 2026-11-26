@@ -232,7 +232,7 @@ async def process_print_ack(message: dict) -> None:
                     "estado_impresion": updates["estado_impresion"],
                     "last_print_error": updates["last_print_error"]
                 }
-                connection_manager.send_notification(str(id_local), notificacion)
+                await connection_manager.send_notification(str(id_local), notificacion)
                 logger.info(f"Notificación de estado enviada al local {id_local} para la orden {job_id}")
 
     except Exception as exc:

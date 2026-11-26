@@ -1,5 +1,5 @@
 from abc import ABC
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Union
 
 from src.domain.entities.venta import Venta
 from src.domain.repositories.venta_repository import VentaRepository
@@ -193,3 +193,69 @@ class VentaRepositoryImpl(VentaRepository):
             fecha_creado="N/A",
             actualizado_por=datos.get("actualizado_por")
         )
+
+
+async def obtenerVenta(
+    filtros: Optional[Dict[str, Any]] = None,
+    limite: int = 100,
+    offset: int = 0,
+    columnas: str = "*",
+) -> List[Dict[str, Any]]:
+    repo = VentaRepositoryImpl()
+    ventas = await repo.obtener_por_filtros(filtros, limite, offset)
+    return [
+        {
+            "id": venta.id,
+            "fecha": venta.fecha,
+            "total_cuotas": venta.total_cuotas,
+            "monto_entrega": venta.monto_entrega,
+            "tipo_credito": venta.tipo_credito,
+            "estado": venta.estado,
+            "cod_num": venta.cod_num,
+            "clima": venta.clima,
+            "temperatura": venta.temperatura,
+            "humedad": venta.humedad,
+            "velocidad_viento": venta.velocidad_viento,
+            "lluvia": venta.lluvia,
+            "precipitaciones": venta.precipitaciones,
+            "evento_festivo": venta.evento_festivo,
+            "id_clientefk": venta.id_cliente,
+            "id_cobradorfk": venta.id_cobrador,
+            "id_secuencias_ventafk": venta.id_secuencias_venta,
+            "fecha_creado": venta.fecha_creado,
+            "actualizado_por": venta.actualizado_por,
+        }
+        for venta in ventas
+    ]
+
+
+async def actualizarVenta(datos: Union[Venta, Dict[str, Any]], id: Optional[int] = None):
+    repo = VentaRepositoryImpl()
+    if isinstance(datos, Venta):
+        return await repo.guardar(datos)
+    if id is None:
+        venta = Venta(
+            id=None,
+            fecha=datos.get("fecha"),
+            total_cuotas=datos.get("total_cuotas"),
+            monto_entrega=float(datos.get("monto_entrega", 0)),
+            tipo_credito=datos.get("tipo_credito"),
+            estado=datos.get("estado", 1),
+            cod_num=datos.get("cod_num"),
+            clima=datos.get("clima"),
+            temperatura=datos.get("temperatura"),
+            humedad=datos.get("humedad"),
+            velocidad_viento=float(datos.get("velocidad_viento", 0)),
+            lluvia=float(datos.get("lluvia", 0)),
+            precipitaciones=float(datos.get("precipitaciones", 0)),
+            evento_festivo=bool(datos.get("evento_festivo")),
+            ocupacion=None,
+            id_cliente=datos.get("id_clientefk"),
+            id_cobrador=datos.get("id_cobradorfk"),
+            id_secuencias_venta=datos.get("id_secuencias_ventafk"),
+            fecha_creado=datos.get("fecha_creado"),
+            actualizado_por=datos.get("actualizado_por"),
+        )
+        return await repo.guardar(venta)
+    return await repo.actualizar(id, datos)
+

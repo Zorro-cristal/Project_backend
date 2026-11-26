@@ -67,7 +67,7 @@ Ejemplo orientativo para un alta:
 @router.post("/")
 async def crear_producto_api(
     request_body: ProductoRequest,
-    current_user: dict = Depends(permiso_requerido("producto", "crear")),
+    current_user: dict = Depends(permiso_requerido('Productos', "crear")),
 ):
     payload = request_body.model_dump()
     actor_id = current_user.get("id")

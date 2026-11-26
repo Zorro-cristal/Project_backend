@@ -2,9 +2,9 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from src.infraestructura.adapters.requests.egreso_request import (
+    EgresoRequest, EgresoUpdateRequest)
 from src.infraestructura.api.dependencies import permiso_requerido
-from src.shell.adapters.requests.egreso_request import (EgresoRequest,
-                                                        EgresoUpdateRequest)
 
 from ..services.egreso_service import (actualizar_egreso, crear_egreso,
                                        obtener_egreso_por_id,
@@ -29,7 +29,7 @@ async def actualizarEgresoApi(id: int, requestBody: EgresoUpdateRequest, current
 
 
 @router.patch("/{id}", dependencies=[Depends(permiso_requerido('Egresos', 'editar'))], summary="Actualizar egreso parcialmente", description="Actualiza parcialmente un egreso existente por su ID.")
-async def patchEgresoApi(id: int, requestBody: EgresoUpdateRequest, current_user: dict = Depends(permiso_requerido('egreso', 'editar'))):
+async def patchEgresoApi(id: int, requestBody: EgresoUpdateRequest, current_user: dict = Depends(permiso_requerido('Egresos', 'editar'))):
     return await actualizarEgresoApi(id, requestBody, current_user)
 
 

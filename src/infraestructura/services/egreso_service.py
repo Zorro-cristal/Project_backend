@@ -1,4 +1,6 @@
-from src.shell.utils import attach_related, validar_fk_existente
+from src.domain.services.reference_validation_service import \
+    validar_fk_existente
+from src.shell.utils import attach_related
 
 from ..models.egreso import Egreso
 from ..repositories.egreso_repository import actualizarEgreso, obtenerEgreso

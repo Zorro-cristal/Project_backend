@@ -2,9 +2,9 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, Query
 
-from src.infraestructura.api.dependencies import permiso_requerido
-from src.shell.adapters.requests.detalle_venta_request import (
+from src.infraestructura.adapters.requests.detalle_venta_request import (
     DetalleVentaRequest, DetalleVentaUpdateRequest)
+from src.infraestructura.api.dependencies import permiso_requerido
 
 from ..services.detalle_venta_service import (actualizar_detalle_venta,
                                               crear_detalle_venta,
@@ -13,8 +13,8 @@ from ..services.detalle_venta_service import (actualizar_detalle_venta,
 router = APIRouter()
 
 
-@router.put("/{id}", dependencies=[Depends(permiso_requerido('venta', 'editar'))], summary="Actualizar detalle de venta", description="Actualiza un detalle de venta existente por su ID.")
-async def actualizarDetalleVentaApi(id: int, requestBody: DetalleVentaUpdateRequest, current_user: dict = Depends(permiso_requerido('venta', 'editar'))):
+@router.put("/{id}", dependencies=[Depends(permiso_requerido('Ventas', 'editar'))], summary="Actualizar detalle de venta", description="Actualiza un detalle de venta existente por su ID.")
+async def actualizarDetalleVentaApi(id: int, requestBody: DetalleVentaUpdateRequest, current_user: dict = Depends(permiso_requerido('Ventas', 'editar'))):
     payload = requestBody.model_dump(exclude_unset=True)
     
     # Propagar el actor autenticado antes de persistir
@@ -27,13 +27,13 @@ async def actualizarDetalleVentaApi(id: int, requestBody: DetalleVentaUpdateRequ
     return {"message": result}
 
 
-@router.patch("/{id}", dependencies=[Depends(permiso_requerido('venta', 'editar'))], summary="Actualizar detalle de venta parcialmente", description="Actualiza parcialmente un detalle de venta existente por su ID.")
-async def patchDetalleVentaApi(id: int, requestBody: DetalleVentaUpdateRequest, current_user: dict = Depends(permiso_requerido('venta', 'editar'))):
+@router.patch("/{id}", dependencies=[Depends(permiso_requerido('Ventas', 'editar'))], summary="Actualizar detalle de venta parcialmente", description="Actualiza parcialmente un detalle de venta existente por su ID.")
+async def patchDetalleVentaApi(id: int, requestBody: DetalleVentaUpdateRequest, current_user: dict = Depends(permiso_requerido('Ventas', 'editar'))):
     return await actualizarDetalleVentaApi(id, requestBody, current_user)
 
 
-@router.post("/", dependencies=[Depends(permiso_requerido('venta', 'crear'))], summary="Crear detalle de venta", description="Crea un nuevo detalle de venta.")
-async def agregarDetalleVentaApi(requestBody: DetalleVentaRequest, current_user: dict = Depends(permiso_requerido('venta', 'crear'))):
+@router.post("/", dependencies=[Depends(permiso_requerido('Ventas', 'crear'))], summary="Crear detalle de venta", description="Crea un nuevo detalle de venta.")
+async def agregarDetalleVentaApi(requestBody: DetalleVentaRequest, current_user: dict = Depends(permiso_requerido('Ventas', 'crear'))):
     payload = requestBody.model_dump()
     
     # Propagar el actor autenticado antes de persistir
@@ -45,7 +45,7 @@ async def agregarDetalleVentaApi(requestBody: DetalleVentaRequest, current_user:
     result = await crear_detalle_venta(payload)
     return {"message": result}
 
-@router.get("/", dependencies=[Depends(permiso_requerido('venta', 'leer'))], summary="Obtener detalles de venta", description="Obtiene una lista de detalles de venta con filtros opcionales.")
+@router.get("/", dependencies=[Depends(permiso_requerido('Ventas', 'leer'))], summary="Obtener detalles de venta", description="Obtiene una lista de detalles de venta con filtros opcionales.")
 async def obtenerDetalleVentasApi(
     id: Optional[int] = Query(None, description="Filtrar detalles de venta por ID"),
     id_productofk: Optional[int] = Query(None, description="Filtrar detalles por ID de producto"),
@@ -65,7 +65,7 @@ async def obtenerDetalleVentasApi(
     return {"message": result}
 
 
-@router.get("/{id}", dependencies=[Depends(permiso_requerido('venta', 'leer'))], summary="Obtener detalle de venta por ID", description="Obtiene un detalle de venta específico por su ID.")
+@router.get("/{id}", dependencies=[Depends(permiso_requerido('Ventas', 'leer'))], summary="Obtener detalle de venta por ID", description="Obtiene un detalle de venta específico por su ID.")
 async def obtenerDetalleVentaPorIdApi(id: int):
     filtros = {"id": id}
     result = await obtener_detalle_ventas(filtros)

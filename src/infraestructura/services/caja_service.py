@@ -1,7 +1,8 @@
 from typing import Optional
 
-from src.shell.utils import (attach_grouped, attach_related,
-                             validar_fk_existente)
+from src.domain.services.reference_validation_service import \
+    validar_fk_existente
+from src.shell.utils import attach_grouped, attach_related
 
 from ..models.caja import Caja
 from ..repositories.caja_repository import actualizarCaja, obtenerCaja

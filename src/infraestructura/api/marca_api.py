@@ -2,17 +2,17 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, Query
 
+from src.infraestructura.adapters.requests.marca_request import (
+    MarcaRequest, MarcaUpdateRequest)
 from src.infraestructura.api.dependencies import permiso_requerido
-from src.shell.adapters.requests.marca_request import (MarcaRequest,
-                                                       MarcaUpdateRequest)
 
 from ..services.marca_service import (actualizar_marca, crear_marca,
                                       obtener_marcas)
 
 router = APIRouter()
 
-@router.put("/{id}", dependencies=[Depends(permiso_requerido('marca', 'editar'))], summary="Actualizar marca", description="Actualiza una marca existente por su ID.")
-async def actualizarMarcaApi(id: int, requestBody: MarcaUpdateRequest, current_user: dict = Depends(permiso_requerido('marca', 'editar'))):
+@router.put("/{id}", dependencies=[Depends(permiso_requerido('Marcas', 'editar'))], summary="Actualizar marca", description="Actualiza una marca existente por su ID.")
+async def actualizarMarcaApi(id: int, requestBody: MarcaUpdateRequest, current_user: dict = Depends(permiso_requerido('Marcas', 'editar'))):
     payload = requestBody.model_dump(exclude_unset=True)
     
     # Propagar el actor autenticado antes de persistir
@@ -24,12 +24,12 @@ async def actualizarMarcaApi(id: int, requestBody: MarcaUpdateRequest, current_u
     result = await actualizar_marca(id, payload)
     return {"message": result}
 
-@router.patch("/{id}", dependencies=[Depends(permiso_requerido('marca', 'editar'))], summary="Actualizar marca parcialmente", description="Actualiza parcialmente una marca existente por su ID.")
-async def patchMarcaApi(id: int, requestBody: MarcaUpdateRequest, current_user: dict = Depends(permiso_requerido('marca', 'editar'))):
+@router.patch("/{id}", dependencies=[Depends(permiso_requerido('Marcas', 'editar'))], summary="Actualizar marca parcialmente", description="Actualiza parcialmente una marca existente por su ID.")
+async def patchMarcaApi(id: int, requestBody: MarcaUpdateRequest, current_user: dict = Depends(permiso_requerido('Marcas', 'editar'))):
     return await actualizarMarcaApi(id, requestBody, current_user)
 
-@router.post("/", dependencies=[Depends(permiso_requerido('marca', 'crear'))], summary="Crear marca", description="Crea una nueva marca.")
-async def agregarMarcaApi(requestBody: MarcaRequest, current_user: dict = Depends(permiso_requerido('marca', 'crear'))):
+@router.post("/", dependencies=[Depends(permiso_requerido('Marcas', 'crear'))], summary="Crear marca", description="Crea una nueva marca.")
+async def agregarMarcaApi(requestBody: MarcaRequest, current_user: dict = Depends(permiso_requerido('Marcas', 'crear'))):
     payload = requestBody.model_dump()
     
     # Propagar el actor autenticado antes de persistir

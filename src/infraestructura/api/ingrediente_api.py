@@ -2,9 +2,9 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, Query
 
-from src.infraestructura.api.dependencies import permiso_requerido
-from src.shell.adapters.requests.ingrediente_request import (
+from src.infraestructura.adapters.requests.ingrediente_request import (
     IngredienteRequest, IngredienteUpdateRequest)
+from src.infraestructura.api.dependencies import permiso_requerido
 
 from ..services.ingrediente_service import (actualizar_ingrediente,
                                             crear_ingrediente,
@@ -28,7 +28,7 @@ async def actualizarIngredienteApi(id: int, requestBody: IngredienteUpdateReques
 
 
 @router.patch("/{id}", dependencies=[Depends(permiso_requerido('Ingredientes', 'editar'))], summary="Actualizar ingrediente parcialmente", description="Actualiza parcialmente un ingrediente existente por su ID.")
-async def patchIngredienteApi(id: int, requestBody: IngredienteUpdateRequest, current_user: dict = Depends(permiso_requerido('ingrediente', 'editar'))):
+async def patchIngredienteApi(id: int, requestBody: IngredienteUpdateRequest, current_user: dict = Depends(permiso_requerido('Ingredientes', 'editar'))):
     return await actualizarIngredienteApi(id, requestBody, current_user)
 
 

@@ -1,6 +1,8 @@
 from typing import Optional
 
-from src.shell.utils import attach_related, validar_fk_existente
+from src.domain.services.reference_validation_service import \
+    validar_fk_existente
+from src.shell.utils import attach_related
 
 from ..models.reserva import Reserva
 from ..repositories.reserva_repository import actualizarReserva, obtenerReserva

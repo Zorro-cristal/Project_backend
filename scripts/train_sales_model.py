@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import argparse
 
-from src.infraestructura.services.prediccion_ventas_service import train_and_save_sales_forecast_model
+from src.application.use_cases.predictions.train_sales_forecast import \
+    train_and_save_sales_forecast_model
 
 
 def main() -> None:

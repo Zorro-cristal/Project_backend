@@ -27,9 +27,17 @@ class ConnectionManager:
         logger.info(f"WebSocket conectado para id_local={key}. "
                     f"Conexiones activas totales: {self.total_connections()}")
 
-    async def disconnect(self, id_local: str) -> None:
-        """Remueve todas las conexiones registradas del `id_local` dado."""
+    async def disconnect(self, id_local: str, websocket: WebSocket | None = None) -> None:
+        """Remueve una conexión puntual o todas las conexiones del local."""
         key = str(id_local)
+        connections = self.active_connections.get(key, [])
+        if websocket is not None:
+            await self._remove_connection(websocket, key)
+            remaining = self.active_connections.get(key, [])
+            logger.info(f"WebSocket desconectado para id_local={key}. "
+                        f"Conexiones restantes: {len(remaining)}")
+            return
+
         connections = self.active_connections.pop(key, [])
         for ws in connections:
             try:
@@ -76,6 +84,19 @@ class ConnectionManager:
     def is_connected(self, id_local: str) -> bool:
         """Indica si existe al menos una conexión activa para el local."""
         return bool(self.active_connections.get(str(id_local)))
+
+    async def send_notification(self, id_local: str, notification: dict) -> bool:
+        """Envía una notificación a todas las conexiones activas del local."""
+        key = str(id_local)
+        connections = self.active_connections.get(key, [])
+        sent = False
+        for ws in list(connections):
+            try:
+                await ws.send_json(notification)
+                sent = True
+            except Exception:
+                await self._remove_connection(ws, key)
+        return sent
 
     def total_connections(self) -> int:
         """Retorna el total de conexiones activas en todos los locales."""

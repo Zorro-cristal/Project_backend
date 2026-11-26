@@ -3,9 +3,9 @@ from typing import Optional
 
 from pydantic import AliasChoices, BaseModel, Field
 
-from src.shell.adapters.requests.detalles_producto_request import (
+from src.infraestructura.adapters.requests.detalles_producto_request import (
     DetalleProductoRequest, DetalleProductoUpdateRequest)
-from src.shell.adapters.requests.local_request import (LocalRequest,
+from src.infraestructura.adapters.requests.local_request import (LocalRequest,
                                                        LocalUpdateRequest)
 
 

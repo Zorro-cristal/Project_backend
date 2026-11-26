@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
-from src.shell.adapters.externals.openmeteo import obtenerInformacionClimatica
+from src.infraestructura.adapters.externals.openmeteo import \
+    obtenerInformacionClimatica
 from src.shell.flujo.prueba.conexion_supabase import conexion_turso
 
 from . import (auth_api, caja_api, categoria_api, cliente_api, compra_api,

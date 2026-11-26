@@ -1,16 +1,19 @@
 from typing import Optional
 
-from src.infraestructura.services.usuario_service import obtener_usuarios
 from src.configs.settings import get_settings
-from src.shell.adapters.externals.openmeteo import obtenerInformacionClimatica
-from src.shell.utils import (attach_grouped, attach_related,
-                             validar_fk_existente)
+from src.domain.services.reference_validation_service import \
+    validar_fk_existente
+from src.infraestructura.adapters.externals.openmeteo import \
+    obtenerInformacionClimatica
+from src.infraestructura.services.usuario_service import obtener_usuarios
+from src.shell.utils import attach_grouped, attach_related
 
 from ..models.venta import Venta
 from ..repositories.detalle_venta_repository import obtenerDetalleVenta
 from ..repositories.local_repository import obtenerLocal
 from ..repositories.orden_repository import \
-    actualizarOrden as actualizarOrdenRepo, obtenerOrdenes
+    actualizarOrden as actualizarOrdenRepo
+from ..repositories.orden_repository import obtenerOrdenes
 from ..repositories.vendedor_repository import obtenerVendedor
 from ..repositories.venta_repository import actualizarVenta, obtenerVenta
 from .caja_service import obtener_cajas

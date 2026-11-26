@@ -3,7 +3,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from src.infraestructura.api.dependencies import permiso_requerido
-from src.shell.adapters.requests.caja_request import (CajaRequest,
+from src.infraestructura.adapters.requests.caja_request import (CajaRequest,
                                                       CajaUpdateRequest)
 
 from ..services.caja_service import (actualizar_caja, crear_caja,

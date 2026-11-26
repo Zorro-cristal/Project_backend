@@ -2,7 +2,7 @@ from typing import Optional
 
 from pydantic import BaseModel
 
-from src.shell.adapters.requests.local_request import (LocalRequest,
+from src.infraestructura.adapters.requests.local_request import (LocalRequest,
                                                        LocalUpdateRequest)
 
 

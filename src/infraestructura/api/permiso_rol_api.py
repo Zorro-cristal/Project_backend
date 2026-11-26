@@ -1,21 +1,20 @@
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
-from src.infraestructura.api.dependencies import permiso_requerido
-from src.shell.adapters.requests.permiso_rol_request import (
+from src.infraestructura.adapters.requests.permiso_rol_request import (
     PermisoRolRequest, PermisoRolUpdateRequest)
+from src.infraestructura.api.dependencies import permiso_requerido
 
-from ..services.permiso_rol_service import (actualizar_permiso_rol,
-                                            crear_permiso_rol,
-                                            obtener_permisos_de_rol,
-                                            obtener_permisos_roles,
-                                            obtener_roles_con_permiso)
+from ..repositories.permiso_rol_repository import (actualizarPermisoRol,
+                                                   obtenerPermisoRol,
+                                                   obtenerPermisosPorRol,
+                                                   obtenerRolesPorPermiso)
 
 router = APIRouter()
 
-@router.put("/{id}", dependencies=[Depends(permiso_requerido('permiso_rol', 'editar'))], summary="Actualizar asignación de permiso a rol", description="Actualiza los niveles de acceso de un permiso en un rol.")
-async def actualizarPermisoRolApi(id: int, requestBody: PermisoRolUpdateRequest, current_user: dict = Depends(permiso_requerido('permiso_rol', 'editar'))):
+@router.put("/{id}", dependencies=[Depends(permiso_requerido('Permisos_rol', 'editar'))], summary="Actualizar asignación de permiso a rol", description="Actualiza los niveles de acceso de un permiso en un rol.")
+async def actualizarPermisoRolApi(id: int, requestBody: PermisoRolUpdateRequest, current_user: dict = Depends(permiso_requerido('Permisos_rol', 'editar'))):
     payload = requestBody.model_dump(exclude_unset=True)
     
     # Propagar el actor autenticado antes de persistir
@@ -24,15 +23,15 @@ async def actualizarPermisoRolApi(id: int, requestBody: PermisoRolUpdateRequest,
         raise HTTPException(status_code=401, detail="No se pudo determinar el usuario autenticado.")
     payload["actualizado_por"] = actor_id
     
-    result = await actualizar_permiso_rol(id, payload)
+    result = await actualizarPermisoRol(payload, id)
     return {"message": result}
 
-@router.patch("/{id}", dependencies=[Depends(permiso_requerido('permiso_rol', 'editar'))], summary="Actualizar asignación parcialmente", description="Actualiza parcialmente los niveles de acceso.")
-async def patchPermisoRolApi(id: int, requestBody: PermisoRolUpdateRequest, current_user: dict = Depends(permiso_requerido('permiso_rol', 'editar'))):
+@router.patch("/{id}", dependencies=[Depends(permiso_requerido('Permisos_rol', 'editar'))], summary="Actualizar asignación parcialmente", description="Actualiza parcialmente los niveles de acceso.")
+async def patchPermisoRolApi(id: int, requestBody: PermisoRolUpdateRequest, current_user: dict = Depends(permiso_requerido('Permisos_rol', 'editar'))):
     return await actualizarPermisoRolApi(id, requestBody, current_user)
 
-@router.post("/", dependencies=[Depends(permiso_requerido('permiso_rol', 'crear'))], summary="Asignar permiso a rol", description="Asigna un permiso a un rol con niveles específicos de acceso.")
-async def agregarPermisoRolApi(requestBody: PermisoRolRequest, current_user: dict = Depends(permiso_requerido('permiso_rol', 'crear'))):
+@router.post("/", dependencies=[Depends(permiso_requerido('Permisos_rol', 'crear'))], summary="Asignar permiso a rol", description="Asigna un permiso a un rol con niveles específicos de acceso.")
+async def agregarPermisoRolApi(requestBody: PermisoRolRequest, current_user: dict = Depends(permiso_requerido('Permisos_rol', 'crear'))):
     payload = requestBody.model_dump()
     
     # Propagar el actor autenticado antes de persistir
@@ -41,7 +40,7 @@ async def agregarPermisoRolApi(requestBody: PermisoRolRequest, current_user: dic
         raise HTTPException(status_code=401, detail="No se pudo determinar el usuario autenticado.")
     payload["actualizado_por"] = actor_id
     
-    result = await crear_permiso_rol(payload)
+    result = await actualizarPermisoRol(payload)
     return {"message": result}
 
 @router.get("/", summary="Obtener asignaciones de permisos a roles", description="Obtiene una lista de asignaciones con filtros opcionales.")
@@ -72,15 +71,15 @@ async def obtenerPermisosRolesApi(
     if leer is not None:
         filtros["leer"] = leer
 
-    result = await obtener_permisos_roles(filtros=filtros, columnas='*', limite=limit, offset=offset)
+    result = await obtenerPermisoRol(filtros=filtros, columnas='*', limite=limit, offset=offset)
     return {"message": result}
 
-@router.get("/rol/{id_rol}", dependencies=[Depends(permiso_requerido('permiso_rol', 'leer'))], summary="Obtener permisos de un rol", description="Obtiene todos los permisos asignados a un rol específico.")
+@router.get("/rol/{id_rol}", dependencies=[Depends(permiso_requerido('Permisos_rol', 'leer'))], summary="Obtener permisos de un rol", description="Obtiene todos los permisos asignados a un rol específico.")
 async def obtenerPermisosDeRolApi(id_rol: int):
-    result = await obtener_permisos_de_rol(id_rol)
+    result = await obtenerPermisosPorRol(id_rol)
     return {"message": result}
 
-@router.get("/permiso/{id_permiso}", dependencies=[Depends(permiso_requerido('permiso_rol', 'leer'))], summary="Obtener roles con un permiso", description="Obtiene todos los roles que tienen asignado un permiso específico.")
+@router.get("/permiso/{id_permiso}", dependencies=[Depends(permiso_requerido('Permisos_rol', 'leer'))], summary="Obtener roles con un permiso", description="Obtiene todos los roles que tienen asignado un permiso específico.")
 async def obtenerRolesConPermisoApi(id_permiso: int):
-    result = await obtener_roles_con_permiso(id_permiso)
+    result = await obtenerRolesPorPermiso(id_permiso)
     return {"message": result}

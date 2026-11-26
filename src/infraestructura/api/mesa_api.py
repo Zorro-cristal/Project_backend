@@ -2,13 +2,19 @@ from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from src.application.use_cases.predicciones.entrenar_prediccion_mesas import \
+    EntrenarPrediccionMesasUseCase
+from src.application.use_cases.predicciones.predecir_tiempo_ocupacion import \
+    PredecirTiempoOcupacionUseCase
+from src.infraestructura.adapters.prediccion_mesas_adapter import \
+    PrediccionMesasAdapter
+from src.infraestructura.adapters.requests.mesa_request import (
+    MesaRequest, MesaUpdateRequest)
 from src.infraestructura.api.dependencies import permiso_requerido
-from src.shell.adapters.requests.mesa_request import (MesaRequest,
-                                                      MesaUpdateRequest)
+from src.infraestructura.repositories.prediccion_mesas_repository import \
+    PrediccionMesasRepositoryImpl
 
 from ..services.mesa_service import actualizar_mesa, crear_mesa, obtener_mesas
-from ..services.prediccion_mesas_service import (entrenar_modelo,
-                                                 predecir_tiempo_ocupacion)
 
 router = APIRouter()
 
@@ -17,7 +23,7 @@ router = APIRouter()
 async def actualizarMesaApi(
 	id: int,
 	requestBody: MesaUpdateRequest,
-	current_user: dict = Depends(permiso_requerido('mesa', 'editar')),
+	current_user: dict = Depends(permiso_requerido('Mesas', 'editar')),
 ):
 	payload = requestBody.model_dump(exclude_unset=True)
 	actor_id = current_user.get("id")
@@ -35,7 +41,7 @@ async def actualizarMesaApi(
 async def patchMesaApi(
 	id: int,
 	requestBody: MesaUpdateRequest,
-	current_user: dict = Depends(permiso_requerido('mesa', 'editar')),
+	current_user: dict = Depends(permiso_requerido('Mesas', 'editar')),
 ):
 	return await actualizarMesaApi(id, requestBody, current_user)
 
@@ -57,7 +63,7 @@ async def agregarMesaApi(
 	return {"message": result}
 
 
-@router.get("/", dependencies=[Depends(permiso_requerido('mesa', 'leer'))], summary="Obtener mesas", description="Obtiene una lista de mesas con filtros opcionales.")
+@router.get("/", dependencies=[Depends(permiso_requerido('Mesas', 'leer'))], summary="Obtener mesas", description="Obtiene una lista de mesas con filtros opcionales.")
 async def obtenerMesasApi(
 	id: Optional[str] = Query(None, description="Filtrar mesas por ID"),
 	nombre: Optional[str] = Query(None, description="Filtrar mesas por nombre parcial"),
@@ -85,7 +91,7 @@ async def obtenerMesasApi(
 	return {"message": result}
 
 
-@router.get("/{id}", dependencies=[Depends(permiso_requerido('mesa', 'leer'))], summary="Obtener mesa por ID", description="Obtiene una mesa específica por su ID.")
+@router.get("/{id}", dependencies=[Depends(permiso_requerido('Mesas', 'leer'))], summary="Obtener mesa por ID", description="Obtiene una mesa específica por su ID.")
 async def obtenerMesaPorIdApi(id: int):
 	filtros = {"id": id}
 	result = await obtener_mesas(filtros)
@@ -103,7 +109,8 @@ async def entrenar_modelo_mesas(
 	local: str | None = Query(None, description="Local para entrenar el modelo"),
 ) -> dict[str, Any]:
 	try:
-		return entrenar_modelo(local=local)
+		repository = PrediccionMesasRepositoryImpl(PrediccionMesasAdapter())
+		return EntrenarPrediccionMesasUseCase(repository).ejecutar(local=local)
 	except ValueError as exc:
 		raise HTTPException(status_code=400, detail=str(exc)) from exc
 	except RuntimeError as exc:
@@ -123,7 +130,8 @@ async def predecir_mesas(
 	es_dia_festivo: bool = Query(False, description="Indica si el día es festivo"),
 ) -> dict[str, Any]:
 	try:
-		return predecir_tiempo_ocupacion(
+		repository = PrediccionMesasRepositoryImpl(PrediccionMesasAdapter())
+		return PredecirTiempoOcupacionUseCase(repository).ejecutar(
 			cantidad_personas,
 			local=local,
 			es_dia_festivo=es_dia_festivo,
