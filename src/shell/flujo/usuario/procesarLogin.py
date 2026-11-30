@@ -71,7 +71,9 @@ async def procesarLogin(usuario: Usuario, request=None):
         )
         return []
 
-    result = await obtenerUsuarios({"alias": alias_normalizado}, 1, 0)
+    result = await obtenerUsuarios(
+        {"alias": alias_normalizado}, 1, 0, incluir_contra=True
+    )
     if not result:
         await register_login_event(
             _login_audit_data(

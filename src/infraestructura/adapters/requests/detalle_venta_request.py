@@ -1,8 +1,9 @@
 from typing import Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
-from src.infraestructura.adapters.requests.producto_request import ProductoRequest
+from src.infraestructura.adapters.requests.producto_request import \
+    ProductoRequest
 
 
 # =============================================================================
@@ -10,15 +11,14 @@ from src.infraestructura.adapters.requests.producto_request import ProductoReque
 # =============================================================================
 class DetalleVentaBase(BaseModel):
     """Base model con campos comunes."""
-    precio: float
+    precio: float | list[dict]
     descuento: Optional[float] = None
     id_detalleproductofk: Optional[str] = None
     id_ventafk: Optional[int] = None
     producto: Optional[ProductoRequest] = None
     # subtotal se calcula en el servicio, no se recibe en entrada
 
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)
 
 
 # =============================================================================

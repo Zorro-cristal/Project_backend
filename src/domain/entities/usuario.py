@@ -9,6 +9,6 @@ class Usuario:
     alias: str
     estado: int
     fecha_creado: str
-    id_rol: int
-    id_persona: int
+    id_rolfk: int
+    id_personafkfk: int
     actualizado_por: Optional[int]

@@ -5,7 +5,7 @@ from typing import Optional
 @dataclass(frozen=True)
 class Cliente:
     id: Optional[int]
-    id_persona: int
+    id_personafk: int
     ruc: Optional[int]
     razon_social: Optional[str]
     persona_fisica: int

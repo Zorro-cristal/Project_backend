@@ -1,9 +1,9 @@
 from typing import Optional
 
-from pydantic import AliasChoices, BaseModel, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
-from src.infraestructura.adapters.requests.persona_request import (PersonaRequest,
-                                                         PersonaUpdateRequest)
+from src.infraestructura.adapters.requests.persona_request import (
+    PersonaRequest, PersonaUpdateRequest)
 
 
 class UsuarioRequest(BaseModel):
@@ -14,8 +14,8 @@ class UsuarioRequest(BaseModel):
     id_personafk: Optional[int] = None  # FK directa a persona existente
     personas: Optional[PersonaRequest] = None  # Objeto persona (se crea o actualiza si no existe)
 
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)
+
 
 class UsuarioUpdateRequest(BaseModel):
     alias: Optional[str] = None
@@ -25,5 +25,4 @@ class UsuarioUpdateRequest(BaseModel):
     id_personafk: Optional[int] = None  # FK directa a persona existente
     personas: Optional[PersonaUpdateRequest] = None
 
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)

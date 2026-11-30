@@ -1,5 +1,7 @@
 from typing import Optional
-from pydantic import BaseModel
+
+from pydantic import BaseModel, ConfigDict
+
 
 class PersonaRequest(BaseModel):
     cedula: int
@@ -9,8 +11,7 @@ class PersonaRequest(BaseModel):
     direccion: Optional[str] = None
     nacionalidad: Optional[str] = None
 
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)
 
 
 class PersonaUpdateRequest(BaseModel):
@@ -22,5 +23,4 @@ class PersonaUpdateRequest(BaseModel):
     direccion: Optional[str] = None
     nacionalidad: Optional[str] = None
 
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)

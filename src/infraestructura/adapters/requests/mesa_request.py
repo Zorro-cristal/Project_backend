@@ -1,9 +1,9 @@
 from typing import Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
-from src.infraestructura.adapters.requests.local_request import (LocalRequest,
-                                                       LocalUpdateRequest)
+from src.infraestructura.adapters.requests.local_request import (
+    LocalRequest, LocalUpdateRequest)
 
 
 class MesaRequest(BaseModel):
@@ -13,8 +13,7 @@ class MesaRequest(BaseModel):
     id_localfk: int  # Required: NOT NULL in database schema
     local: Optional[LocalRequest] = None
 
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)
 
 
 class MesaUpdateRequest(BaseModel):
@@ -26,5 +25,4 @@ class MesaUpdateRequest(BaseModel):
     ocupado_desde: Optional[str] = None
     local: Optional[LocalUpdateRequest] = None
 
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)

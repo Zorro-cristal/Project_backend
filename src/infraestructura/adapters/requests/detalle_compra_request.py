@@ -1,6 +1,6 @@
 from typing import Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from src.infraestructura.adapters.requests.stock_request import StockRequest
 
@@ -12,10 +12,8 @@ class DetalleCompraRequest(BaseModel):
     id_stockfk: Optional[int] = None
     stock: Optional[StockRequest] = None
 
-    class Config:
-        validate_by_name = True
-
-
+    model_config = ConfigDict(validate_by_name=True)
+    
 class DetalleCompraUpdateRequest(BaseModel):
     cantidad: Optional[int] = None
     precio: Optional[float] = None
@@ -23,5 +21,4 @@ class DetalleCompraUpdateRequest(BaseModel):
     id_stockfk: Optional[int] = None
     stock: Optional[StockRequest] = None
 
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)

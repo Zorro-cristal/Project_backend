@@ -40,6 +40,20 @@ class CrearVentaUseCase:
         # 2. Lógica de Negocio / Orquestación
         # Aquí es donde extraemos la lógica del antiguo venta_service.py
         # Por ahora, preparamos los datos básicos para la entidad de dominio.
+        
+        detalles_procesados = []
+        if payload.get("detalles_venta"):
+            for d in payload["detalles_venta"]:
+                precio_raw = d.get("precio", 0)
+                # Si el precio es una lista, usamos el 'monto' del primer elemento
+                if isinstance(precio_raw, list) and len(precio_raw) > 0:
+                    precio_final = float(precio_raw[0].get("monto", 0))
+                else:
+                    precio_final = float(precio_raw) if precio_raw is not None else 0.0
+                
+                d["precio"] = precio_final
+                detalles_procesados.append(d)
+
         venta = Venta(
             id=None,
             fecha="N/A", # Se generará en el repositorio o mediante un servicio de tiempo
@@ -55,6 +69,7 @@ class CrearVentaUseCase:
             lluvia=float(payload.get('lluvia', 0)),
             precipitaciones=float(payload.get('precipitaciones', 0)),
             evento_festivo=bool(payload.get('evento_festivo')),
+            cantidad_personas=payload.get('cantidad_personas'),
             ocupacion=None,
             id_cliente=id_cliente,
             id_cobrador=payload.get('id_cobradorfk'),

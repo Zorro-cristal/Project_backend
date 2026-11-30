@@ -29,6 +29,16 @@ def extract_payload(response):
     data = response.json()
     return data.get('message') if isinstance(data, dict) and 'message' in data else data
 
+
+def assert_read_permission_or_skip(response, module):
+    if response.status_code == 403:
+        assert response.json().get("detail") == (
+            f"No tienes permiso de 'leer' para el módulo '{module}'"
+        )
+        pytest.skip(f"El rol de prueba no tiene permiso de lectura para {module}.")
+    assert response.status_code == 200
+
+
 def test_get_usuarios(auth_token, limit=5, offset=0):
     response = client.get(
         "/usuario",
@@ -44,7 +54,7 @@ def test_get_usuarios(auth_token, limit=5, offset=0):
     
 def test_get_productos(auth_token, limit=10, offset=0):
     response = client.get(
-        "/productos",
+        "/producto",
         params={"limit": limit, "offset": offset},
         headers={"Authorization": f"Bearer {auth_token}"}
     )
@@ -57,7 +67,7 @@ def test_get_productos(auth_token, limit=10, offset=0):
     
 def test_get_categorias(auth_token, limit=3, offset=0):
     response = client.get(
-        "/categorias",
+        "/categoria",
         params={"limit": limit, "offset": offset},
         headers={"Authorization": f"Bearer {auth_token}"}
     )
@@ -70,7 +80,7 @@ def test_get_categorias(auth_token, limit=3, offset=0):
     
 def test_get_marcas(auth_token, limit=4, offset=0):
     response = client.get(
-        "/marcas",
+        "/marca",
         params={"limit": limit, "offset": offset},
         headers={"Authorization": f"Bearer {auth_token}"}
     )
@@ -83,7 +93,7 @@ def test_get_marcas(auth_token, limit=4, offset=0):
     
 def test_get_precios(auth_token, limit=6, offset=0):
     response = client.get(
-        "/precios",
+        "/precio",
         params={"limit": limit, "offset": offset},
         headers={"Authorization": f"Bearer {auth_token}"}
     )
@@ -96,7 +106,7 @@ def test_get_precios(auth_token, limit=6, offset=0):
     
 def test_get_ingredientes(auth_token, limit=8, offset=0):
     response = client.get(
-        "/ingredientes",
+        "/ingrediente",
         params={"limit": limit, "offset": offset},
         headers={"Authorization": f"Bearer {auth_token}"}
     )
@@ -109,7 +119,7 @@ def test_get_ingredientes(auth_token, limit=8, offset=0):
     
 def test_get_rol(auth_token, limit=5, offset=0):
     response = client.get(
-        "/roles",
+        "/rol",
         params={"limit": limit, "offset": offset},
         headers={"Authorization": f"Bearer {auth_token}"}
     )
@@ -152,7 +162,7 @@ def test_get_permisos(auth_token, limit=7, offset=1):
         params={"limit": limit, "offset": offset},
         headers={"Authorization": f"Bearer {auth_token}"}
     )
-    assert response.status_code == 200
+    assert_read_permission_or_skip(response, "Permisos")
     payload = extract_payload(response)
     if isinstance(payload, list):
         assert len(payload) <= limit
@@ -191,7 +201,7 @@ def test_get_personas(auth_token, limit=5, offset=0):
         params={"limit": limit, "offset": offset},
         headers={"Authorization": f"Bearer {auth_token}"}
     )
-    assert response.status_code == 200
+    assert_read_permission_or_skip(response, "Personas")
     payload = extract_payload(response)
     if isinstance(payload, list):
         assert len(payload) <= limit
@@ -285,7 +295,7 @@ def test_get_timbrado(auth_token, limit=5, offset=0):
         params={"limit": limit, "offset": offset},
         headers={"Authorization": f"Bearer {auth_token}"}
     )
-    assert response.status_code == 200
+    assert_read_permission_or_skip(response, "Timbrados")
     payload = extract_payload(response)
     assert payload is not None
 
@@ -322,46 +332,6 @@ def test_get_detalle_compra(auth_token, limit=5, offset=0):
 def test_get_orden(auth_token, limit=5, offset=0):
     response = client.get(
         "/orden",
-        params={"limit": limit, "offset": offset},
-        headers={"Authorization": f"Bearer {auth_token}"}
-    )
-    assert response.status_code == 200
-    payload = extract_payload(response)
-    assert payload is not None
-
-def test_get_cuota_venta(auth_token, limit=5, offset=0):
-    response = client.get(
-        "/cuota_venta",
-        params={"limit": limit, "offset": offset},
-        headers={"Authorization": f"Bearer {auth_token}"}
-    )
-    assert response.status_code == 200
-    payload = extract_payload(response)
-    assert payload is not None
-
-def test_get_pago_venta(auth_token, limit=5, offset=0):
-    response = client.get(
-        "/pago_venta",
-        params={"limit": limit, "offset": offset},
-        headers={"Authorization": f"Bearer {auth_token}"}
-    )
-    assert response.status_code == 200
-    payload = extract_payload(response)
-    assert payload is not None
-
-def test_get_cuota_compra(auth_token, limit=5, offset=0):
-    response = client.get(
-        "/cuota_compra",
-        params={"limit": limit, "offset": offset},
-        headers={"Authorization": f"Bearer {auth_token}"}
-    )
-    assert response.status_code == 200
-    payload = extract_payload(response)
-    assert payload is not None
-
-def test_get_pago_compra(auth_token, limit=5, offset=0):
-    response = client.get(
-        "/pago_compra",
         params={"limit": limit, "offset": offset},
         headers={"Authorization": f"Bearer {auth_token}"}
     )

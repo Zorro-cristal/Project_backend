@@ -1,6 +1,6 @@
 from typing import Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class IngredienteRequest(BaseModel):
@@ -9,8 +9,7 @@ class IngredienteRequest(BaseModel):
     id_producto_ingredientefk: int = Field(..., alias="Productos_id_ingrediente")
     id_producto_finalfk: int = Field(..., alias="Productos_id_final")
 
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)
 
 
 class IngredienteUpdateRequest(BaseModel):
@@ -19,5 +18,4 @@ class IngredienteUpdateRequest(BaseModel):
     id_producto_ingredientefk: Optional[int] = Field(None, alias="Productos_id_ingrediente")
     id_producto_finalfk: Optional[int] = Field(None, alias="Productos_id_final")
 
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)

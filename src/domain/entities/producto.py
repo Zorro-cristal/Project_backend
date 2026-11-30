@@ -12,8 +12,8 @@ class Producto:
     perecedero: bool
     costeo: int
     unidad_medida: str
-    categoria_id: int
-    marca_id: int
+    id_marcafk: Optional[int] = None
+    id_categoriafk: Optional[int] = None
     estado: int = 1
     es_ingrediente: Optional[bool] = None
     es_comida: Optional[bool] = None

@@ -1,8 +1,7 @@
 from datetime import datetime
 from typing import List, Optional
 
-from pydantic import BaseModel, Field
-
+from pydantic import BaseModel, ConfigDict, Field
 from src.infraestructura.adapters.requests.cliente_request import ClienteRequest
 from src.infraestructura.adapters.requests.detalle_venta_request import \
     DetalleVentaRequest
@@ -44,8 +43,7 @@ class VentaBase(BaseModel):
     precipitaciones: Optional[float] = None
     probabilidad_precipitaciones: Optional[float] = None
 
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)
 
 
 # =============================================================================

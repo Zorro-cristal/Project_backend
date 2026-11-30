@@ -1,9 +1,9 @@
 from typing import Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
-from src.infraestructura.adapters.requests.cliente_request import (ClienteRequest,
-                                                         ClienteUpdateRequest)
+from src.infraestructura.adapters.requests.cliente_request import (
+    ClienteRequest, ClienteUpdateRequest)
 
 
 class ReservaRequest(BaseModel):
@@ -15,8 +15,7 @@ class ReservaRequest(BaseModel):
     id_clientefk: Optional[int] = None
     cliente: Optional[ClienteRequest] = None
 
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)
 
 
 class ReservaUpdateRequest(BaseModel):
@@ -28,6 +27,5 @@ class ReservaUpdateRequest(BaseModel):
     id_clientefk: Optional[int] = None
     cliente: Optional[ClienteUpdateRequest] = None
 
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)
 

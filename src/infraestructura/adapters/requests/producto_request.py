@@ -1,6 +1,6 @@
 from typing import Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ProductoRequest(BaseModel):
@@ -19,8 +19,7 @@ class ProductoRequest(BaseModel):
     id_categoriafk: int = Field(..., alias="id_categoriafk")
     id_marcafk: int = Field(..., alias="id_marcafk")
 
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)
 
 
 class ProductoUpdateRequest(BaseModel):
@@ -37,5 +36,4 @@ class ProductoUpdateRequest(BaseModel):
     id_categoriafk: Optional[int] = Field(None, alias="id_categoriafk")
     id_marcafk: Optional[int] = Field(None, alias="id_marcafk")
 
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)

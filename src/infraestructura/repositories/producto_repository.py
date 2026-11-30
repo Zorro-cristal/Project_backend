@@ -7,6 +7,11 @@ from src.shell.adapters.database.generic_crud import get, insert, update
 from src.shell.utils import normalizar_booleanos, prepararPayloadDb
 
 
+def _producto_desde_db(item: Dict[str, Any]) -> Producto:
+    campos = Producto.__dataclass_fields__
+    return Producto(**{campo: item[campo] for campo in campos if campo in item})
+
+
 class ProductoRepositoryImpl(ProductoRepository):
     async def obtener_por_filtros(
         self, 
@@ -19,7 +24,7 @@ class ProductoRepositoryImpl(ProductoRepository):
         # para prevenir el error de "table name specified more than once" en Postgrest.
         if "detalles_producto" in columnas.lower():
             results = await get('productos', filtros, limite, offset, columns=columnas)
-            return [Producto(**item) for item in results]
+            return [_producto_desde_db(item) for item in results]
         
         joins = []
 
@@ -49,7 +54,7 @@ class ProductoRepositoryImpl(ProductoRepository):
             columns=columnas if len(joins) == 0 else f"{columnas}, marcas(id_marcafk:id, marca_nombre:nombre, marca_estado:estado)",
             joins=joins if len(joins) > 0 else None,
         )
-        return [Producto(**item) for item in results]
+        return [_producto_desde_db(item) for item in results]
 
     async def obtener_por_id(self, id: int) -> Optional[Producto]:
         results = await self.obtener_por_filtros(filtros={"id": id}, columnas='*, detalles_producto(*)')
@@ -70,8 +75,8 @@ class ProductoRepositoryImpl(ProductoRepository):
             "pesable": producto.pesable,
             "costeo": producto.costeo,
             "unidad_medida": producto.unidad_medida,
-            "categoria_id": producto.categoria_id,
-            "marca_id": producto.marca_id,
+            "id_categoriafk": producto.id_categoriafk,
+            "id_marcafk": producto.id_marcafk,
             "estado": producto.estado,
             "es_ingrediente": producto.es_ingrediente,
             "es_comida": producto.es_comida,
@@ -126,8 +131,8 @@ def _producto_a_dict(producto: Producto) -> dict:
         "perecedero": getattr(producto, "perecedero", False),
         "costeo": producto.costeo,
         "unidad_medida": producto.unidad_medida,
-        "id_categoriafk": producto.categoria_id,
-        "id_marcafk": producto.marca_id,
+        "id_categoriafk": producto.id_categoriafk,
+        "id_marcafk": producto.id_marcafk,
         "estado": producto.estado,
         "es_ingrediente": producto.es_ingrediente,
         "es_comida": producto.es_comida,
@@ -170,8 +175,8 @@ async def actualizarProducto(datos: Union[Producto, Dict[str, Any]], id: Optiona
             perecedero=payload.get("perecedero", False),
             costeo=payload.get("costeo"),
             unidad_medida=payload.get("unidad_medida"),
-            categoria_id=payload.get("id_categoriafk"),
-            marca_id=payload.get("id_marcafk"),
+            id_categoriafk=payload.get("id_categoriafk"),
+            id_marcafk=payload.get("id_marcafk"),
             estado=payload.get("estado", 1),
             es_ingrediente=payload.get("es_ingrediente"),
             es_comida=payload.get("es_comida"),

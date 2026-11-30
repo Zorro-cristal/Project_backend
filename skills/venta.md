@@ -1,4 +1,4 @@
-### ASrchitecture
+### Architecture
 Venta
 ├─ DetalleVenta
 │  └─ DetalleProducto

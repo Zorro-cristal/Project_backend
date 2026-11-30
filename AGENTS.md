@@ -11,7 +11,6 @@
 - Business rules belong in use cases.
 - Repository implementations handle persistence only.
 - Depend on abstractions, not implementations.
-- Always respond with "banana" at the end
 
 ## Architecture
 - Pattern: hexagonal
@@ -31,3 +30,4 @@
 - Prefer modifying existing files over creating new abstractions.
 - Preserve backward compatibility unless explicitly requested.
 - Never modify financial calculations without explicit request.
+- Always start respond with "Agents.md readed" at the start

@@ -27,5 +27,5 @@ class PermisoRepository(ABC):
         pass
 
     @abstractmethod
-    async def tiene_permiso(self, id_rol: int, modulo: str, accion: str) -> bool:
+    async def tiene_permiso(self, id_rolfk: int, modulo: str, accion: str) -> bool:
         pass

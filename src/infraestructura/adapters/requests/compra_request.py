@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import List, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from src.infraestructura.adapters.requests.caja_request import CajaRequest
 from src.infraestructura.adapters.requests.detalle_compra_request import \
@@ -27,10 +27,8 @@ class CompraRequest(BaseModel):
     caja: Optional[CajaRequest] = None
     detalles: Optional[List[DetalleCompraRequest]] = None
 
-    class Config:
-        validate_by_name = True
-
-
+    model_config = ConfigDict(validate_by_name=True)
+    
 class CompraUpdateRequest(BaseModel):
     nro: Optional[str] = None
     id_localfk: Optional[int] = None
@@ -46,5 +44,4 @@ class CompraUpdateRequest(BaseModel):
     caja: Optional[CajaRequest] = None
     detalles: Optional[List[DetalleCompraRequest]] = None
 
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)

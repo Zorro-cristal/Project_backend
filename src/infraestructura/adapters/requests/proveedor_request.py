@@ -1,9 +1,9 @@
 from typing import Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
-from src.infraestructura.adapters.requests.persona_request import (PersonaRequest,
-                                                         PersonaUpdateRequest)
+from src.infraestructura.adapters.requests.persona_request import (
+    PersonaRequest, PersonaUpdateRequest)
 
 
 class ProveedorRequest(BaseModel):
@@ -14,8 +14,7 @@ class ProveedorRequest(BaseModel):
     id_personafk: Optional[int] = None
     personas: Optional[PersonaRequest] = None
 
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)
 
 
 class ProveedorUpdateRequest(BaseModel):
@@ -26,5 +25,4 @@ class ProveedorUpdateRequest(BaseModel):
     id_personafk: Optional[int] = None
     personas: Optional[PersonaUpdateRequest] = None
 
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)

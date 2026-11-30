@@ -1,6 +1,6 @@
 from typing import Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class ClienteRequest(BaseModel):
@@ -11,8 +11,7 @@ class ClienteRequest(BaseModel):
     estado: int= 1
     descripcion: Optional[str]= None
     
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)
 
 class ClienteUpdateRequest(BaseModel):
     nombre: Optional[str]= None
@@ -22,5 +21,4 @@ class ClienteUpdateRequest(BaseModel):
     estado: Optional[int]= None
     descripcion: Optional[str]= None
     
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)

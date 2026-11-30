@@ -1,16 +1,16 @@
 from datetime import datetime
 from typing import Optional
 
-from pydantic import AliasChoices, BaseModel, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
 from src.infraestructura.adapters.requests.detalles_producto_request import (
     DetalleProductoRequest, DetalleProductoUpdateRequest)
-from src.infraestructura.adapters.requests.local_request import (LocalRequest,
-                                                       LocalUpdateRequest)
+from src.infraestructura.adapters.requests.local_request import (
+    LocalRequest, LocalUpdateRequest)
 
 
 class StockRequest(BaseModel):
-    model_config = {'validate_by_name': True}
+    model_config = ConfigDict(validate_by_name=True)
     
     cant_deposito: int
     cant_mostrador: int
@@ -25,7 +25,7 @@ class StockRequest(BaseModel):
 
 
 class StockUpdateRequest(BaseModel):
-    model_config = {'validate_by_name': True}
+    model_config = ConfigDict(validate_by_name=True)
     
     cant_deposito: Optional[int] = None
     cant_mostrador: Optional[int] = None

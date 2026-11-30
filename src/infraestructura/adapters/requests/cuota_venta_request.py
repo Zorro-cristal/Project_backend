@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class CuotaVentaRequest(BaseModel):
@@ -12,8 +12,8 @@ class CuotaVentaRequest(BaseModel):
     estado: int= 1
     descripcion: Optional[str]= None
     
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)
+
 
 class GenerarCuotasRequest(BaseModel):
     total_cuotas: int
@@ -24,6 +24,8 @@ class GenerarCuotasRequest(BaseModel):
     descuento: float = 0
     interes: int = 0
 
+    model_config = ConfigDict(validate_by_name=True)
+
 
 class CuotaVentaUpdateRequest(BaseModel):
     nro_cuota: Optional[int] = None
@@ -31,6 +33,10 @@ class CuotaVentaUpdateRequest(BaseModel):
     fecha_pago: Optional[str] = None
     estado: Optional[int] = None
     descripcion: Optional[str]= None
+
+    model_config = ConfigDict(validate_by_name=True)
+    fecha_pago: Optional[str] = None
+    estado: Optional[int] = None
+    descripcion: Optional[str]= None
     
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)

@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class PagoVentaRequest(BaseModel):
@@ -15,8 +15,7 @@ class PagoVentaRequest(BaseModel):
     # Compatibilidad
     id_usuariofk: Optional[int] = None
 
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)
 
 
 class PagoVentaUpdateRequest(BaseModel):
@@ -25,8 +24,7 @@ class PagoVentaUpdateRequest(BaseModel):
     monto: Optional[float] = None
     fecha: Optional[datetime] = None
 
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)
 
 
 class RegistroPagoContadoRequest(BaseModel):
@@ -38,8 +36,7 @@ class RegistroPagoContadoRequest(BaseModel):
     # Compatibilidad
     id_usuariofk: Optional[int] = None
 
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)
 
 
 class RegistroPagoCuotaRequest(BaseModel):
@@ -51,5 +48,4 @@ class RegistroPagoCuotaRequest(BaseModel):
     # Compatibilidad
     id_usuariofk: Optional[int] = None
 
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)

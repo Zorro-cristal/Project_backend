@@ -3,6 +3,8 @@ from typing import Any, Dict, List, Optional, Union
 
 from src.domain.entities.permiso import Permiso
 from src.domain.repositories.permiso_repository import PermisoRepository
+from src.infraestructura.repositories.permiso_rol_repository import \
+    obtenerPermisosPorRol
 from src.shell.adapters.database.generic_crud import get, insert, update
 from src.shell.utils import prepararPayloadDb
 
@@ -70,12 +72,7 @@ class PermisoRepositoryImpl(PermisoRepository):
         )
 
     async def tiene_permiso(self, id_rol: int, modulo: str, accion: str) -> bool:
-        registros = await get(
-            'permisos_roles',
-            {'id_rolfk': id_rol},
-            limit=1000,
-            columns='*, permisos(nombre, estado)',
-        )
+        registros = await obtenerPermisosPorRol(id_rol)
 
         modulo_variantes = _modulo_variantes(modulo)
         accion_norm = str(accion or '').strip().lower()

@@ -18,8 +18,8 @@ class UsuarioRepositoryImpl(UsuarioRepository):
             contra=item.get("contra"),
             estado=item.get("estado"),
             fecha_creado=item.get("fecha_creado"),
-            id_rol=item.get("id_rolfk"),
-            id_persona=item.get("id_personafk"),
+            id_rolfk=item.get("id_rolfk"),
+            id_personafkfk=item.get("id_personafk"),
             actualizado_por=item.get("actualizado_por")
         )
 
@@ -37,8 +37,8 @@ class UsuarioRepositoryImpl(UsuarioRepository):
                 contra=item.get("contra"),
                 estado=item.get("estado"),
                 fecha_creado=item.get("fecha_creado"),
-                id_rol=item.get("id_rolfk"),
-                id_persona=item.get("id_personafk"),
+                id_rolfk=item.get("id_rolfk"),
+                id_personafkfk=item.get("id_personafk"),
                 actualizado_por=item.get("actualizado_por")
             ) for item in results
         ]
@@ -48,8 +48,8 @@ class UsuarioRepositoryImpl(UsuarioRepository):
             "alias": usuario.alias,
             "contra": usuario.contra,
             "estado": usuario.estado,
-            "id_rolfk": usuario.id_rol,
-            "id_personafk": usuario.id_persona,
+            "id_rolfk": usuario.id_rolfk,
+            "id_personafkfk": usuario.id_personafkfk,
             "actualizado_por": usuario.actualizado_por
         }
 
@@ -61,8 +61,8 @@ class UsuarioRepositoryImpl(UsuarioRepository):
                 contra=usuario.contra,
                 estado=usuario.estado,
                 fecha_creado="N/A",
-                id_rol=usuario.id_rol,
-                id_persona=usuario.id_persona,
+                id_rolfk=usuario.id_rolfk,
+                id_personafkfk=usuario.id_personafkfk,
                 actualizado_por=usuario.actualizado_por
             )
         else:
@@ -73,8 +73,8 @@ class UsuarioRepositoryImpl(UsuarioRepository):
                 contra=usuario.contra,
                 estado=usuario.estado,
                 fecha_creado="N/A",
-                id_rol=usuario.id_rol,
-                id_persona=usuario.id_persona,
+                id_rolfk=usuario.id_rolfk,
+                id_personafkfk=usuario.id_personafkfk,
                 actualizado_por=usuario.actualizado_por
             )
 
@@ -87,8 +87,8 @@ class UsuarioRepositoryImpl(UsuarioRepository):
             contra=datos.get("contra"),
             estado=datos.get("estado", 1),
             fecha_creado="N/A",
-            id_rol=datos.get("id_rolfk"),
-            id_persona=datos.get("id_personafk"),
+            id_rolfk=datos.get("id_rolfk"),
+            id_personafkfk=datos.get("id_personafk"),
             actualizado_por=datos.get("actualizado_por")
         )
 
@@ -98,21 +98,25 @@ async def obtenerUsuarios(
     limite: int = 100,
     offset: int = 0,
     columnas: str = "*",
+    incluir_contra: bool = False,
 ) -> List[Dict[str, Any]]:
     repo = UsuarioRepositoryImpl()
     usuarios = await repo.obtener_por_filtros(filtros, limite, offset)
-    return [
-        {
+    resultado = []
+    for usuario in usuarios:
+        usuario_data = {
             "id": usuario.id,
             "alias": usuario.alias,
             "estado": usuario.estado,
             "fecha_creado": usuario.fecha_creado,
-            "id_rolfk": usuario.id_rol,
-            "id_personafk": usuario.id_persona,
+            "id_rolfk": usuario.id_rolfk,
+            "id_personafk": usuario.id_personafkfk,
             "actualizado_por": usuario.actualizado_por,
         }
-        for usuario in usuarios
-    ]
+        if incluir_contra:
+            usuario_data["contra"] = usuario.contra
+        resultado.append(usuario_data)
+    return resultado
 
 
 async def actualizarUsuario(datos: Union[Usuario, Dict[str, Any]], id: Optional[int] = None):
@@ -127,9 +131,9 @@ async def actualizarUsuario(datos: Union[Usuario, Dict[str, Any]], id: Optional[
             alias=datos.get("alias"),
             contra=datos.get("contra"),
             estado=datos.get("estado", 1),
-            fecha_creado=datos.get("fecha_creado", "N/A"),
-            id_rol=datos.get("id_rolfk"),
-            id_persona=datos.get("id_personafk"),
+            fecha_creado="N/A",
+            id_rolfk=datos.get("id_rolfk"),
+            id_personafkfk=datos.get("id_personafk"),
             actualizado_por=datos.get("actualizado_por"),
         )
         return await repo.guardar(usuario)

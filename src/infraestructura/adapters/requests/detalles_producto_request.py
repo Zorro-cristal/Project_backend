@@ -1,6 +1,6 @@
 from typing import Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class DetalleProductoRequest(BaseModel):
@@ -10,13 +10,12 @@ class DetalleProductoRequest(BaseModel):
     precio_unitario: float
     total: float
     
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)
+
 
 class DetalleProductoUpdateRequest(BaseModel):
     cantidad: Optional[float] = None
     precio_unitario: Optional[float] = None
     total: Optional[float] = None
     
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)

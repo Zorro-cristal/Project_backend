@@ -19,7 +19,7 @@ router = APIRouter()
 
 @router.get(
     "/ventas",
-    dependencies=[Depends(checkScope("ventas:leer"))],
+    dependencies=[Depends(checkScope("Ventas:leer"))],
     summary="Obtener ventas (protegida)",
     description="Ejemplo de ruta CRUD estándar protegida por el scope 'ventas:leer'.",
 )

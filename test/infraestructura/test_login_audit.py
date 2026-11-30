@@ -7,7 +7,8 @@ from types import SimpleNamespace
 import pytest
 
 from src.infraestructura.models.usuario import Usuario
-from src.infraestructura.repositories import login_attempt_repository
+from src.infraestructura.repositories import (login_attempt_repository,
+                                              usuario_repository)
 from src.shell.adapters.database import generic_crud
 from src.shell.flujo.usuario import procesarLogin as login_module
 
@@ -17,6 +18,22 @@ def _request(headers=None):
         client=SimpleNamespace(host="192.0.2.10"),
         headers=headers or {},
     )
+
+
+@pytest.mark.asyncio
+async def test_password_hash_is_only_included_for_authentication(monkeypatch):
+    async def get_user(*args, **kwargs):
+        return [{"id": 7, "alias": "test-user", "contra": "stored-hash", "estado": 1}]
+
+    monkeypatch.setattr(usuario_repository, "get", get_user)
+
+    public_result = await usuario_repository.obtenerUsuarios({"alias": "test-user"}, 1, 0)
+    auth_result = await usuario_repository.obtenerUsuarios(
+        {"alias": "test-user"}, 1, 0, incluir_contra=True
+    )
+
+    assert "contra" not in public_result[0]
+    assert auth_result[0]["contra"] == "stored-hash"
 
 
 def test_migration_inserts_audit_event_and_expires_old_events(tmp_path, monkeypatch):

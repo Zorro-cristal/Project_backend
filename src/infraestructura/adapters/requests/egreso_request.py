@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from src.infraestructura.adapters.requests.caja_request import CajaRequest
 
@@ -14,8 +14,7 @@ class EgresoRequest(BaseModel):
     id_cajafk: Optional[int] = None
     caja: Optional[CajaRequest] = None
 
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)
 
 
 class EgresoUpdateRequest(BaseModel):
@@ -26,5 +25,4 @@ class EgresoUpdateRequest(BaseModel):
     id_cajafk: Optional[int] = None
     caja: Optional[CajaRequest] = None
 
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)

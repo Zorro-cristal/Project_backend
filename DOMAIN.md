@@ -1,6 +1,7 @@
 ## Mandatory Domain References
 - Before modifying productos, detalles_producto code, read: /skill/producto.md
 - Before modifying ventas, detalles_venta, cuotas_venta, pagos_venta code, read: /skill/venta.md
+- Before creating new CRUDs for entities read: /skill/crear_crud.md
 
 ## Stocks
 - Every product entry create a stock record

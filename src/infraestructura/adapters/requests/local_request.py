@@ -1,6 +1,6 @@
 from typing import Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class LocalRequest(BaseModel):
@@ -12,8 +12,7 @@ class LocalRequest(BaseModel):
     latitud: Optional[float] = None
     longitud: Optional[float] = None
 
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)
 
 
 
@@ -24,5 +23,4 @@ class LocalUpdateRequest(BaseModel):
     direccion: Optional[str] = None
     telefono: Optional[str] = None
 
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)

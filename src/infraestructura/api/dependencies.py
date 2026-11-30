@@ -76,10 +76,7 @@ def permiso_requerido(modulo: str, accion: str):
 
         tiene_permiso = tiene_permiso_legacy
         if not tiene_permiso and id_rol:
-            try:
-                tiene_permiso = await permiso_repository.tiene_permiso(id_rol, modulo, accion)
-            except Exception:
-                tiene_permiso = False
+            tiene_permiso = await permiso_repository.tiene_permiso(id_rol, modulo, accion)
 
         if not tiene_permiso:
             raise HTTPException(

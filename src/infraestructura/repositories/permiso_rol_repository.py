@@ -31,7 +31,25 @@ async def actualizarPermisoRol(datos: Union[PermisoRol, dict], id: Optional[int]
 
 async def obtenerPermisosPorRol(id_rol: int):
     """Obtiene todos los permisos asignados a un rol específico."""
-    return await get('permisos_roles', {'id_rolfk': id_rol}, limit=1000, columns="*, permisos(nombre, estado)")
+    asignaciones = await get('permisos_roles', {'id_rolfk': id_rol}, limit=1000)
+    if not asignaciones:
+        return asignaciones
+
+    ids_permisos = {
+        asignacion.get('id_permisofk')
+        for asignacion in asignaciones
+        if asignacion.get('id_permisofk') is not None
+    }
+    permisos = await get('permisos', {'id': list(ids_permisos)}, limit=1000)
+    permisos_por_id = {permiso.get('id'): permiso for permiso in permisos}
+
+    return [
+        {
+            **asignacion,
+            'permisos': permisos_por_id.get(asignacion.get('id_permisofk')),
+        }
+        for asignacion in asignaciones
+    ]
 
 
 async def obtenerRolesPorPermiso(id_permiso: int):

@@ -1,6 +1,6 @@
 from typing import Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class VendedorRequest(BaseModel):
@@ -10,8 +10,7 @@ class VendedorRequest(BaseModel):
     cod_num: Optional[str] = None
     id_usuariofk: Optional[int] = None
 
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)
 
 
 class VendedorUpdateRequest(BaseModel):
@@ -21,8 +20,7 @@ class VendedorUpdateRequest(BaseModel):
     cod_num: Optional[str] = None
     id_usuariofk: Optional[int] = None
 
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)
 
 
 class VendedorUpdateRequest(BaseModel):
@@ -32,5 +30,4 @@ class VendedorUpdateRequest(BaseModel):
     cod_num: Optional[str] = None
     id_usuariofk: Optional[int] = None
 
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)

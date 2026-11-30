@@ -101,6 +101,13 @@ def _filter_sql(table: str, filters: dict[str, Any] | None) -> tuple[list[str], 
             field_name = field_name[:-len("_distinto")]
             operator = "!="
 
+        if field_name == "mostrar_inactivo":
+            value = _db_value(value)
+            if value == 1 or value is True:
+                clauses.append(f"{_identifier(table)}.estado = 0")
+                values.append(0)
+            continue
+
         column = f"{_identifier(table)}.{_identifier(field_name)}"
         if isinstance(value, (list, tuple, set)):
             items = list(value)
@@ -161,6 +168,9 @@ async def get(
             sql += " LIMIT ? OFFSET ?"
             parameters.extend([max(0, limit), max(0, offset)])
 
+        print(f"DEBUG SQL: {sql}")
+        print(f"DEBUG PARAMS: {tuple(parameters)}")
+
         return _rows(connection, sql, tuple(parameters))
 
     return await asyncio.to_thread(_with_connection, operation)
@@ -178,8 +188,11 @@ async def insert(table: str, data: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("No hay campos para insertar")
         field_sql = ", ".join(_identifier(field) for field in fields)
         placeholders = ", ".join("?" for _ in fields)
+        sql = f"INSERT INTO {_identifier(table)} ({field_sql}) VALUES ({placeholders})"
+        print(f"DEBUG INSERT SQL: {sql}")
+        print(f"DEBUG INSERT PARAMS: {tuple(_db_value(payload[field]) for field in fields)}")
         cursor = connection.execute(
-            f"INSERT INTO {_identifier(table)} ({field_sql}) VALUES ({placeholders})",
+            sql,
             tuple(_db_value(payload[field]) for field in fields),
         )
         row_id = payload.get(primary_key) if primary_key else cursor.lastrowid
@@ -207,8 +220,11 @@ async def update(table: str, id: Any, updates: dict[str, Any], key: str = "id") 
             return rows[0]
 
         assignments = ", ".join(f"{_identifier(field)} = ?" for field in updates)
+        sql = f"UPDATE {_identifier(table)} SET {assignments} WHERE {_identifier(key)} = ?"
+        print(f"DEBUG UPDATE SQL: {sql}")
+        print(f"DEBUG UPDATE PARAMS: {tuple(_db_value(value) for value in updates.values()) + (id,)}")
         connection.execute(
-            f"UPDATE {_identifier(table)} SET {assignments} WHERE {_identifier(key)} = ?",
+            sql,
             tuple(_db_value(value) for value in updates.values()) + (id,),
         )
         rows = _rows(

@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class PagoCompraRequest(BaseModel):
@@ -12,15 +12,12 @@ class PagoCompraRequest(BaseModel):
     id_comprafk: int
     id_cajafk: int
 
-    class Config:
-        validate_by_name = True
-
-
+    model_config = ConfigDict(validate_by_name=True)
+    
 class PagoCompraUpdateRequest(BaseModel):
     """Request para actualizar un pago de compra."""
     tipo: Optional[int] = None
     monto: Optional[float] = None
     fecha: Optional[datetime] = None
-
-    class Config:
-        validate_by_name = True
+    
+    model_config = ConfigDict(validate_by_name=True)

@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class RolRequest(BaseModel):
@@ -10,8 +10,7 @@ class RolRequest(BaseModel):
     estado: int = 1
     fecha_creado: Optional[datetime] = None
 
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)
 
 class RolUpdateRequest(BaseModel):
     nombre: Optional[str] = None
@@ -19,5 +18,4 @@ class RolUpdateRequest(BaseModel):
     estado: Optional[int] = None
     fecha_creado: Optional[datetime] = None
 
-    class Config:
-        validate_by_name = True
+    model_config = ConfigDict(validate_by_name=True)
