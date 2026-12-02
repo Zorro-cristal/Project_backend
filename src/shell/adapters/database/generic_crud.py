@@ -144,7 +144,9 @@ async def get(
     def operation(connection: Any) -> list[dict[str, Any]]:
         clauses, parameters = _filter_sql(table, dict(filters or {}))
         join_sql: list[str] = []
-        for join in joins or []:
+        selected_columns = [f"{_identifier(table)}.*"]
+        nested_projections: list[tuple[dict[str, Any], dict[str, str]]] = []
+        for index, join in enumerate(joins or []):
             join_table = join.get("table")
             foreign_key = join.get("foreign_key")
             primary_key = join.get("primary_key", "id")
@@ -156,8 +158,26 @@ async def get(
                     f"ON {_identifier(source_table)}.{_identifier(foreign_key)} = "
                     f"{_identifier(join_table)}.{_identifier(primary_key)}"
                 )
+                columns = dict(join.get("columns") or {})
+                if join.get("result_key"):
+                    columns.setdefault(primary_key, primary_key)
+                    projection_aliases = {}
+                    for column, result_field in columns.items():
+                        alias = f"__join_{index}_{column}"
+                        selected_columns.append(
+                            f"{_identifier(join_table)}.{_identifier(column)} "
+                            f"AS {_identifier(alias)}"
+                        )
+                        projection_aliases[result_field] = alias
+                    nested_projections.append((join, projection_aliases))
+                else:
+                    selected_columns.extend(
+                        f"{_identifier(join_table)}.{_identifier(column)} "
+                        f"AS {_identifier(alias)}"
+                        for column, alias in columns.items()
+                    )
 
-        sql = f"SELECT {_identifier(table)}.* FROM {_identifier(table)}"
+        sql = f"SELECT {', '.join(selected_columns)} FROM {_identifier(table)}"
         if join_sql:
             sql += " " + " ".join(join_sql)
         if clauses:
@@ -171,7 +191,25 @@ async def get(
         print(f"DEBUG SQL: {sql}")
         print(f"DEBUG PARAMS: {tuple(parameters)}")
 
-        return _rows(connection, sql, tuple(parameters))
+        rows = _rows(connection, sql, tuple(parameters))
+        for row in rows:
+            for join, projection_aliases in nested_projections:
+                related = {
+                    field: row.pop(alias)
+                    for field, alias in projection_aliases.items()
+                }
+                if related.get(join.get("primary_key", "id")) is None:
+                    related = None
+
+                parent_key = join.get("parent_key")
+                if parent_key:
+                    parent = row.get(parent_key)
+                    if parent is not None:
+                        parent[join["result_key"]] = related
+                else:
+                    row[join["result_key"]] = related
+
+        return rows
 
     return await asyncio.to_thread(_with_connection, operation)
 

@@ -12,13 +12,20 @@ async def obtenerProveedor(filtros=None, limite=100, offset=0, columnas="*"):
         "foreign_key": "id_personafk",
         "primary_key": "cedula",
         "type": "LEFT",
+        "result_key": "personas",
+        "columns": {
+            "cedula": "cedula",
+            "nombres": "nombres",
+            "apellidos": "apellidos",
+            "telefono": "telefono",
+        },
     }]
     return await get(
         'proveedores',
         filtros,
         limite,
         offset,
-        columns="*, personas(cedula,nombres, apellidos, telefono)",
+        columns=columnas,
         joins=joins,
     )
 

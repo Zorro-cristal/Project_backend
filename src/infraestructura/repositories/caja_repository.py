@@ -12,12 +12,27 @@ async def obtenerCaja(filtros=None, limite=100, offset=0, columnas="*"):
         "foreign_key": "id_usuariofk",
         "primary_key": "id",
         "type": "LEFT",
+        "result_key": "usuario",
+        "columns": {
+            "id": "id",
+            "alias": "alias",
+            "estado": "estado",
+            "id_personafk": "id_personafk",
+        },
     }, {
         "table": "personas",
         "foreign_key": "id_personafk",
         "source_table": "usuarios",
         "primary_key": "cedula",
         "type": "LEFT",
+        "result_key": "personas",
+        "parent_key": "usuario",
+        "columns": {
+            "cedula": "cedula",
+            "nombres": "nombres",
+            "apellidos": "apellidos",
+            "telefono": "telefono",
+        },
     }]
 
     return await get(

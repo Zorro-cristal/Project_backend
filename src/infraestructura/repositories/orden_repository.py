@@ -12,13 +12,21 @@ async def obtenerOrdenes(filtros: Optional[dict] = None, limite: int = 100, offs
         "foreign_key": "id_mesafk",
         "primary_key": "id",
         "type": "LEFT",
+        "result_key": "mesas",
+        "columns": {
+            "id": "id",
+            "nombre": "nombre",
+            "capacidad": "capacidad",
+            "id_localfk": "id_localfk",
+            "ocupado_desde": "ocupado_desde",
+        },
     }]
     return await get(
         'ordenes',
         filtros,
         limite,
         offset,
-        columns=columnas + ", mesas(id, nombre, capacidad, id_localfk, ocupado_desde)",
+        columns=columnas,
         joins=joins,
     )
 
