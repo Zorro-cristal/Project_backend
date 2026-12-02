@@ -1,6 +1,8 @@
 from dataclasses import dataclass
-from typing import List, Optional
+from typing import Optional
 
+from src.infraestructura.models.marca import Marca
+from src.infraestructura.models.detalles_producto import detalles_producto
 
 @dataclass(frozen=True)
 class Producto:
@@ -18,3 +20,5 @@ class Producto:
     es_ingrediente: Optional[bool] = None
     es_comida: Optional[bool] = None
     actualizado_por: Optional[int] = None
+    marca: Optional[Marca] = None
+    detalles_producto: Optional[detalles_producto] = None

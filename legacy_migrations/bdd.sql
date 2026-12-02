@@ -157,6 +157,13 @@ CREATE TABLE precios (
     monto        REAL NOT NULL,
     fecha_creado TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP),
     valido_desde TEXT NOT NULL,
+    domingo INTEGER DEFAULT 1,
+    lunes INTEGER DEFAULT 1,
+    martes INTEGER DEFAULT 1,
+    miercoles INTEGER DEFAULT 1,
+    jueves INTEGER DEFAULT 1,
+    viernes INTEGER DEFAULT 1,
+    sabado INTEGER DEFAULT 1,
     valido_hasta TEXT,
     actualizado_por INTEGER
 );

@@ -24,6 +24,8 @@ def test_obtener_orden_preserves_order_fields_when_mesa_has_same_column_names(mo
         "(id, nombre, estado, capacidad, id_localfk, id_clientefk, ocupado_desde) "
         "VALUES (9, 'Mesa 9', 2, 4, 3, 5, '10:00:00')"
     )
+    statements = []
+    connection.set_trace_callback(statements.append)
     monkeypatch.setattr(generic_crud, "get_turso_connection", lambda: connection)
 
     ordenes = asyncio.run(orden_repository.obtenerOrdenes(filtros={"id_mesafk": 9}))
@@ -39,3 +41,6 @@ def test_obtener_orden_preserves_order_fields_when_mesa_has_same_column_names(mo
         "id_localfk": 3,
         "ocupado_desde": "10:00:00",
     }
+    selects = [statement for statement in statements if statement.startswith("SELECT")]
+    assert len(selects) == 1
+    assert 'LEFT JOIN "mesas"' in selects[0]
