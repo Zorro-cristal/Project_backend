@@ -13,18 +13,18 @@ async def get_login_attempts(ip: str, alias: str, window_minutes: int = 15) -> d
             """
             SELECT COUNT(*) AS count
             FROM audit_login
-            WHERE ip = ? AND alias = ? AND resultado IN ('fail', 'inactive')
+            WHERE ip = ? AND resultado IN ('fail', 'inactive')
               AND datetime(fecha) >= datetime(?)
               AND fecha > COALESCE(
                   (
                       SELECT MAX(fecha)
                       FROM audit_login
-                      WHERE ip = ? AND alias = ? AND resultado = 'success'
+                      WHERE ip = ? AND resultado = 'success'
                   ),
                   ''
               )
             """,
-            (ip, alias, since, ip, alias),
+            (ip, since, ip),
         )
         row = cursor.fetchone()
         return {"count": int(row[0]) if row else 0}

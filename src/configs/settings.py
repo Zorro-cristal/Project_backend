@@ -31,7 +31,9 @@ class Settings(BaseSettings):
     # Seguridad
     SECRET_KEY: str  # Debe ser configurada vía variable de entorno
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 120
+    REFRESH_TOKEN_EXPIRE_MINUTES: int = 10080 # 7 días
+    JWT_ALGORITHM: str = "HS256"
 
     # CORS - Lista explícita sin wildcards para permitir credentials
     ALLOWED_ORIGINS: str = "http://localhost:5173,https://projectfrontend-psi.vercel.app,https://project-backend-gamma-seven.vercel.app"

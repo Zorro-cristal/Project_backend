@@ -3,12 +3,12 @@ from typing import Annotated, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel
 
+from src.infraestructura.adapters.requests.usuario_request import (
+    UsuarioRequest, UsuarioUpdateRequest)
 from src.infraestructura.api.dependencies import permiso_requerido
 from src.shared.security.auth_handler import crear_token_acceso
 from src.shared.security.password_hasher import hash_password
 from src.shell.adapters.database.generic_crud import count
-from src.infraestructura.adapters.requests.usuario_request import (UsuarioRequest,
-                                                         UsuarioUpdateRequest)
 from src.shell.flujo.usuario.procesarLogin import procesarLogin
 
 from ..models.usuario import Usuario
@@ -35,14 +35,33 @@ async def login(request_body: UsuarioLoginRequest, request: Request):
         raise HTTPException(status_code=401, detail="Credenciales inválidas")
 
     user_data = result[0]
-    # Generar token con el ID y alias
-    token = crear_token_acceso(data={"sub": str(user_data['id']), "alias": user_data['alias']})
-    
     return {
-        "access_token": token,
+        "access_token": user_data.get("access_token"),
+        "refresh_token": user_data.get("refresh_token"),
         "token_type": "bearer",
         "user": user_data
     }
+
+@router.post("/refresh", summary="Refrescar token", description="Intercambia un refresh token por un nuevo access token.")
+async def refresh_token(refresh_token: str):
+    try:
+        repo = TursoRefreshTokenRepository()
+        saved_token = await repo.find_by_hash(refresh_token)
+        
+        if not saved_token or saved_token.get("is_revoked") == 1:
+            raise HTTPException(status_code=401, detail="Refresh token inválido o ya ha sido usado.")
+        
+        user_id = saved_token.get("user_id")
+        # Generar nuevo acceso (esto debería llamar a una función que también genere un nuevo refresh si se desea rotación)
+        new_access = crear_token_acceso(data={"sub": str(user_id), "alias": f"refreshed_{user_id}"})
+        
+        return {
+            "access_token": new_access,
+            "refresh_token": refresh_token, # En este caso mantenemos el mismo para simplificar o podemos rotarlo también
+            "token_type": "bearer"
+        }
+    except Exception as e:
+        raise HTTPException(status_code=401, detail=str(e))
 
 
 @router.put("/{id}", dependencies=[Depends(permiso_requerido('Usuarios', 'editar'))], summary="Actualizar usuario", description="Actualiza un usuario existente por su ID.")

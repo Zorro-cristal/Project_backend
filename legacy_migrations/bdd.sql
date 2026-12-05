@@ -42,8 +42,22 @@ DROP TABLE IF EXISTS personas;
 PRAGMA foreign_keys = ON;
 
 -- ----------------------------
--- Tabla: personas
+-- Tabla: refresh_tokens
 -- ----------------------------
+CREATE TABLE refresh_tokens (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id      INTEGER NOT NULL,
+    token_hash   TEXT NOT NULL,
+    expires_at   TEXT NOT NULL,
+    is_revoked   INTEGER NOT NULL DEFAULT 1,
+    fecha_creado TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    actualizado_por INTEGER,
+    FOREIGN KEY (user_id) REFERENCES usuarios (id),
+    UNIQUE(token_hash)
+);
+
+CREATE INDEX idx_refresh_tokens_user ON refresh_tokens(user_id);
+
 CREATE TABLE personas (
     cedula       INTEGER PRIMARY KEY,
     nombres      TEXT NOT NULL,
@@ -112,19 +126,18 @@ CREATE TABLE marcas (
 CREATE TABLE audit_login (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
     fecha        TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP),
-    alias        TEXT NOT NULL CHECK (length(alias) <= 255),
-    usuario_id   INTEGER,
+    id_usuariofk   INTEGER,
     resultado    TEXT NOT NULL CHECK (resultado IN ('success', 'fail', 'inactive', 'blocked')),
     motivo       TEXT,
     ip           TEXT NOT NULL,
     user_agent   TEXT CHECK (user_agent IS NULL OR length(user_agent) <= 512),
     request_id   TEXT NOT NULL CHECK (length(request_id) <= 128),
-    FOREIGN KEY (usuario_id) REFERENCES usuarios (id)
+    FOREIGN KEY (id_usuariofk) REFERENCES usuarios (id)
 );
 
 CREATE INDEX idx_audit_login_fecha ON audit_login(fecha);
-CREATE INDEX idx_audit_login_alias_ip ON audit_login(alias, ip);
 CREATE INDEX idx_audit_login_resultado ON audit_login(resultado);
+CREATE INDEX idx_audit_login_usuario ON audit_login(id_usuariofk);
 
 -- Retención: conservar como máximo 180 días; la siguiente escritura elimina
 -- los eventos vencidos. La lectura queda reservada al personal autorizado
