@@ -2,7 +2,9 @@ from datetime import datetime
 from typing import List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
-from src.infraestructura.adapters.requests.cliente_request import ClienteRequest
+
+from src.infraestructura.adapters.requests.cliente_request import \
+    ClienteRequest
 from src.infraestructura.adapters.requests.detalle_venta_request import \
     DetalleVentaRequest
 from src.infraestructura.adapters.requests.local_request import LocalRequest
@@ -20,7 +22,6 @@ class VentaBase(BaseModel):
     total_cuotas: Optional[int] = None
     monto_entrega: Optional[float] = 0
     cod_num: Optional[str] = None
-    id_vendedorfk: Optional[int] = None
     id_usuariofk: Optional[int] = None
     id_clientefk: Optional[int] = None
     id_localfk: Optional[int] = None

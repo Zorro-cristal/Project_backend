@@ -46,6 +46,21 @@ class VentaRepositoryImpl(VentaRepository):
         columnas: str = "*",
         joins: Optional[list[dict[str, Any]]] = None,
     ) -> List[Venta]:
+        # Definir joins por defecto si no se proporcionan
+        if joins is None:
+            joins = [
+                {"table": "locales", "foreign_key": "id_localfk", "primary_key": "id", "name_field": "local"},
+                {"table": "secuencias_venta", "foreign_key": "id_secuencias_ventafk", "primary_key": "id", "name_field": "secuencia"}
+            ]
+
+        # Definir columnas incluyendo la subconsulta para monto_total
+        if columnas == "*":
+            columnas = """
+                ventas.*, 
+                local.*, 
+                (SELECT SUM(precio * cantidad) FROM detalle_venta WHERE id_ventafk = ventas.id) as monto_total
+            """
+
         results = await get(
             'ventas',
             filtros,
@@ -76,7 +91,12 @@ class VentaRepositoryImpl(VentaRepository):
                 id_cobrador=item.get("id_cobradorfk"),
                 id_secuencias_venta=item.get("id_secuencias_ventafk"),
                 fecha_creado=item.get("fecha_creado"),
-                actualizado_por=item.get("actualizado_por")
+                actualizado_por=item.get("actualizado_por"),
+                local=item.get("local"),
+                vendedor=item.get("vendedor"),
+                monto_total=float(item.get("monto_total") or 0),
+                id_local=item.get("id_localfk"),
+                id_caja=item.get("id_cajafk")
             ) for item in results
         ]
 
@@ -240,6 +260,8 @@ async def obtenerVenta(
             "id_clientefk": venta.id_cliente,
             "id_cobradorfk": venta.id_cobrador,
             "id_secuencias_ventafk": venta.id_secuencias_venta,
+            "id_localfk": venta.id_local,
+            "id_cajafk": venta.id_caja,
             "fecha_creado": venta.fecha_creado,
             "actualizado_por": venta.actualizado_por,
         }

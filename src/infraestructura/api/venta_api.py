@@ -7,7 +7,6 @@ from src.infraestructura.adapters.requests.venta_request import (
 from src.infraestructura.api.dependencies import permiso_requerido
 from src.shell.adapters.database.generic_crud import get as crud_get
 
-from ..services.vendedor_service import obtener_vendedores
 from ..services.venta_service import (actualizar_venta, crear_venta,
                                       obtener_detalle_venta_por_venta_id,
                                       obtener_venta_por_id_con_detalles,
@@ -53,41 +52,13 @@ async def agregarVentaApi(
 ):
     payload = requestBody.model_dump()
 
-    # Compatibilidad:
-    # - el modelo Venta guarda id_vendedorfk
-    # - antes se enviaba id_usuariofk
-    # Si llega id_vendedorfk, úsalo. Si llega id_usuariofk y no id_vendedorfk, resolver vendedor.
-    if payload.get("id_vendedorfk") is None:
-        id_usuariofk = payload.get("id_usuariofk")
-
-        # Si no viene desde payload, tomar del usuario autenticado
-        if id_usuariofk is None:
-            id_usuariofk = (
-                current_user.get("id")
-                or current_user.get("id_usuariofk")
-                or current_user.get("cedula")
-            )
-
-        if id_usuariofk is None:
-            raise HTTPException(
-                status_code=401,
-                detail="No se pudo determinar el usuario autenticado (id_usuariofk).",
-            )
-
-        # Resolver vendedor por id_usuariofk
-        vendedores = await obtener_vendedores({"id_usuariofk": id_usuariofk})
-        if not vendedores:
-            raise HTTPException(
-                status_code=404,
-                detail=f"No existe vendedor para el usuario autenticado (id_usuariofk={id_usuariofk}).",
-            )
-
-        vendedor = vendedores[0] if isinstance(vendedores, list) else vendedores
-        payload["id_vendedorfk"] = vendedor.get("id")
+    # El vendedor se obtiene desde la caja seleccionada (cajas.id_usuariofk).
+    # id_vendedorfk no se recibe ni se persiste en ventas.
+    payload.pop("id_vendedorfk", None)
 
     # Limpiar campos que no se deben persistir al crear
     # - id: la PK es identity en BD; si el cliente envía id (ej: 0/1), puede romper el INSERT.
-    # - id_usuariofk: se deriva desde id_vendedorfk.
+    # - id_usuariofk: se obtiene a través de la caja.
     payload.pop("id", None)
     payload.pop("id_usuariofk", None)
     # Evitar que viaje id interno del detalle_venta que podría usarse como PK en detalle_venta
@@ -145,30 +116,17 @@ async def obtenerVentasApi(
         user_ids = [usuario["id"] for usuario in usuarios]
         if not user_ids:
             return {"message": []}
-        vendedores = await crud_get("vendedores", {"id_usuariofk": user_ids}, columns="id")
-        seller_ids = [seller["id"] for seller in vendedores]
-        if not seller_ids:
+        cajas = await crud_get("cajas", {"id_usuariofk": user_ids}, columns="id")
+        caja_ids = [caja["id"] for caja in cajas]
+        if not caja_ids:
             return {"message": []}
-        filtros["id_vendedorfk"] = seller_ids
+        filtros["id_cajafk"] = caja_ids
 
     if id_cajafk is not None:
-        cajas = await crud_get("cajas", {"id": id_cajafk}, columns="id_usuariofk")
+        cajas = await crud_get("cajas", {"id": id_cajafk}, columns="id")
         if not cajas:
             return {"message": []}
-        vendedores = await crud_get(
-            "vendedores",
-            {"id_usuariofk": cajas[0].get("id_usuariofk")},
-            columns="id",
-        )
-        seller_ids = [seller["id"] for seller in vendedores]
-        if not seller_ids:
-            return {"message": []}
-        existing = filtros.get("id_vendedorfk")
-        if existing is not None:
-            seller_ids = [seller_id for seller_id in seller_ids if seller_id in existing]
-        if not seller_ids:
-            return {"message": []}
-        filtros["id_vendedorfk"] = seller_ids
+        filtros["id_cajafk"] = id_cajafk
     
     result = await obtener_ventas(filtros, limite=limit, offset=offset)
 

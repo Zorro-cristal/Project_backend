@@ -25,7 +25,6 @@ class Venta:
     total_cuotas: Optional[int] = None
     monto_entrega: Optional[float] = 0
     cod_num: Optional[str] = None
-    id_vendedorfk: Optional[int] = None
     id_clientefk: Optional[int] = None
     id_localfk: Optional[int] = None
     id_cajafk: Optional[int] = None
@@ -36,3 +35,4 @@ class Venta:
     caja: Optional[Caja] = None
     subtotal: Optional[float] = None
     id: Optional[int] = None
+    

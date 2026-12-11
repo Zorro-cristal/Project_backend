@@ -25,3 +25,8 @@ class Venta:
     id_secuencias_venta: int
     fecha_creado: str
     actualizado_por: Optional[int]
+    local: Optional[dict]
+    vendedor: Optional[dict]
+    monto_total: float
+    id_local: Optional[int] = None
+    id_caja: Optional[int] = None

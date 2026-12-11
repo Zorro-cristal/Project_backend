@@ -57,17 +57,60 @@ def build_venta_entity(payload: dict) -> Venta:
     return Venta(**valid_fields)
 
 
+async def attach_base_data(ventas: list[dict]) -> list[dict]:
+    ventas = await attach_related(
+        ventas, "id_clientefk", obtener_clientes, "id", "id", "cliente"
+    )
+    ventas = await attach_related(
+        ventas, "id_localfk", obtener_locales, "id", "id", "local"
+    )
+    ventas = await attach_related(
+        ventas, "id_cajafk", obtener_cajas, "id", "id", "caja"
+    )
+
+    cajas = [venta["caja"] for venta in ventas if venta.get("caja")]
+    cajas = await attach_related(
+        cajas, "id_usuariofk", obtener_usuarios, "id", "id", "usuario"
+    )
+    caja_usuario = {
+        caja.get("id"): caja.get("usuario")
+        for caja in cajas
+        if caja.get("id") is not None
+    }
+    for venta in ventas:
+        caja = venta.get("caja")
+        venta["vendedor"] = caja_usuario.get(caja.get("id")) if caja else None
+
+    ventas = await attach_related(
+        ventas, "id_cobradorfk", obtener_usuarios, "id", "id", "cobrador"
+    )
+    return ventas
+
+
 async def attach_related_data(ventas: list[dict]) -> list[dict]:
     # One-to-one
     ventas = await attach_related(
         ventas, "id_clientefk", obtener_clientes, "id", "id", "cliente"
     )
     ventas = await attach_related(
-        ventas, "id_cajafk", obtener_cajas, "id", "id", "caja"
+        ventas, "id_localfk", obtener_locales, "id", "id", "local"
     )
     ventas = await attach_related(
-        ventas, "id_vendedorfk", obtener_vendedores, "id", "id", "vendedor"
+        ventas, "id_cajafk", obtener_cajas, "id", "id", "caja"
     )
+
+    cajas = [venta["caja"] for venta in ventas if venta.get("caja")]
+    cajas = await attach_related(
+        cajas, "id_usuariofk", obtener_usuarios, "id", "id", "usuario"
+    )
+    caja_usuario = {
+        caja.get("id"): caja.get("usuario")
+        for caja in cajas
+        if caja.get("id") is not None
+    }
+    for venta in ventas:
+        caja = venta.get("caja")
+        venta["vendedor"] = caja_usuario.get(caja.get("id")) if caja else None
     # Adjuntar cobrador (usuario)
     ventas = await attach_related(
         ventas, "id_cobradorfk", obtener_usuarios, "id", "id", "cobrador"
@@ -120,10 +163,11 @@ async def obtener_venta_por_id_sin_detalles(filtros: dict = None, columnas: str 
     venta = await obtenerVenta(filtros=filtros, columnas=columnas)
     if not venta:
         return None
-    # repository suele retornar lista
     if isinstance(venta, list):
-        return venta[0] if venta else None
-    return venta
+        ventas = await attach_base_data(venta)
+        return ventas[0] if ventas else None
+    ventas = await attach_base_data([venta])
+    return ventas[0]
 
 
 async def obtener_venta_por_id_con_detalles(filtros: dict = None, columnas: str = '*'):
@@ -145,6 +189,20 @@ async def crear_venta(payload: dict, _ya_procesado: bool = False, _detalles_vent
     # Al crear una venta, la PK `ventas.id` es identity/auto-increment.
     # Si el cliente envía `id` (aunque sea 0/1), el INSERT fallará con PK duplicada.
     payload.pop('id', None)
+    payload.pop('id_vendedorfk', None)
+
+    id_vendedor = None
+    id_secuencia_a_finalizar = payload.get('id_secuencias_ventafk')
+    id_local_a_finalizar = payload.get('id_localfk')
+    id_cajafk = payload.get('id_cajafk')
+    if id_cajafk is not None:
+        cajas = await obtener_cajas({'id': id_cajafk}, columnas='id_usuariofk')
+        caja = cajas[0] if isinstance(cajas, list) and cajas else cajas
+        id_usuariofk = caja.get('id_usuariofk') if caja else None
+        if id_usuariofk is not None:
+            vendedores = await obtener_vendedores({'id_usuariofk': id_usuariofk})
+            vendedor = vendedores[0] if isinstance(vendedores, list) and vendedores else vendedores
+            id_vendedor = vendedor.get('id') if vendedor else None
 
     # Debug para verificar que nunca persiste un id desde el request
 
@@ -152,16 +210,15 @@ async def crear_venta(payload: dict, _ya_procesado: bool = False, _detalles_vent
 
     # Auto-generar cod_num e id_secuencias_ventafk
     # utilizando lógica de servidor (timbrado_service) en vez de RPC.
-    if payload.get('cod_num') is None:
+    if payload.get('cod_num') is None and payload.get('id_secuencias_ventafk') is None:
         id_localfk = payload.get('id_localfk')
-        id_vendedorfk = payload.get('id_vendedorfk')
+        id_vendedorfk = id_vendedor
         if id_localfk and id_vendedorfk:
-            from .timbrado_service import \
-                emitir_cod_num_venta as emitir_cod_num_venta_srv
+            from .timbrado_service import preparar_cod_num_venta
             try:
-                row = await emitir_cod_num_venta_srv(id_local=id_localfk, id_vendedor=id_vendedorfk)
+                row = await preparar_cod_num_venta(id_local=id_localfk, id_vendedor=id_vendedorfk)
 
-                payload['cod_num'] = row.get('cod_num_completo')
+                payload['cod_num'] = None
 
                 # Asegurar que el FK obligatorio NO quede en NULL
                 id_sec = (
@@ -193,6 +250,7 @@ async def crear_venta(payload: dict, _ya_procesado: bool = False, _detalles_vent
                     id_sec = filas[0].get("id") if filas else None
 
                 payload['id_secuencias_ventafk'] = id_sec
+                id_secuencia_a_finalizar = id_sec
 
                 print(
                     f"[crear_venta] cod_num row={row} "
@@ -200,10 +258,9 @@ async def crear_venta(payload: dict, _ya_procesado: bool = False, _detalles_vent
                     f"(local={id_localfk}, vendedor={id_vendedorfk})"
                 )
 
-                if payload.get('cod_num') is None or payload.get('id_secuencias_ventafk') is None:
-                    raise ValueError(f'emitir_cod_num_venta inválida (sin id_secuencias_ventafk): {row}')
+                if payload.get('id_secuencias_ventafk') is None:
+                    raise ValueError(f'preparar_cod_num_venta inválida (sin id_secuencias_ventafk): {row}')
 
-                print(f"[crear_venta] cod_num generado automáticamente: {payload['cod_num']}")
             except Exception as e:
                 raise ValueError(f'Error al generar cod_num: {e}')
     
@@ -234,22 +291,6 @@ async def crear_venta(payload: dict, _ya_procesado: bool = False, _detalles_vent
             print(f"[crear_venta] Clima agregado automáticamente: {clima_info}")
 
     
-    # Compatibilidad de autoría:
-    # - La API/negocio quiere guardar en ventas: id_vendedorfk (vendedor que crea).
-    # - Pero si la tabla/BD exige id_usuariofk (NOT NULL) y no viene en payload,
-    #   lo derivamos desde vendedores.id_usuariofk.
-    if payload.get("id_usuariofk") is None and payload.get("id_vendedorfk") is not None:
-        id_vendedorfk = payload.get("id_vendedorfk")
-        try:
-            vendedores = await obtenerVendedor(filtros={"id": id_vendedorfk})
-            if vendedores:
-                vendedor = vendedores[0] if isinstance(vendedores, list) else vendedores
-                if vendedor.get("id_usuariofk") is not None:
-                    payload["id_usuariofk"] = vendedor.get("id_usuariofk")
-        except Exception:
-            # Si no se puede resolver, se deja que la BD arroje error (evita ocultar fallos).
-            pass
-
     # Verificar si tipo_credito está presente en el payload para rutear automáticamente
     # Solo rutear si no ha sido procesado previamente (para evitar recursión infinita)
     tipo_credito = payload.get('tipo_credito')
@@ -279,13 +320,8 @@ async def crear_venta(payload: dict, _ya_procesado: bool = False, _detalles_vent
         'id',
         f"Local con ID {payload.get('id_localfk')} no existe",
     )
-    # Nota: ventas NO tiene id_cajafk en el esquema (ver bdd.sql).
-    # id_cajafk se usa para registrar pagos en pagos_venta (no para insertar en ventas).
-    payload.pop('id_cajafk', None)
-
-# Evitar persistir ids que ya no existen en la tabla `ventas`
+# Evitar persistir referencias no exigidas por el flujo de entidad.
     payload.pop('id_localfk', None)
-    payload.pop('id_vendedorfk', None)
 
 # Extraer detalles_venta antes de construir la entidad venta
 # Si ya fueron extraídos por crear_venta_contado/crear_venta_credito, usarlos; si no, extraer del payload
@@ -440,6 +476,16 @@ async def crear_venta(payload: dict, _ya_procesado: bool = False, _detalles_vent
                     id_detalleproductofk=str(id_detalleproductofk),
                     cantidad_a_liberar=int(cantidad_detalle),
                 )
+
+    if id_venta and id_secuencia_a_finalizar and id_vendedor and id_local_a_finalizar:
+        from .timbrado_service import finalizar_cod_num_venta
+        finalizado = await finalizar_cod_num_venta(
+            id_local=id_local_a_finalizar,
+            id_vendedor=id_vendedor,
+            id_secuencia=id_secuencia_a_finalizar,
+        )
+        await actualizarVenta({'cod_num': finalizado['cod_num_completo']}, id_venta)
+        resultado['cod_num'] = finalizado['cod_num_completo']
 
     return resultado
 
