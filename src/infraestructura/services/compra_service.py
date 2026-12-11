@@ -5,11 +5,13 @@ from src.domain.services.reference_validation_service import \
     validar_fk_existente
 from src.shell.flujo.detalle_compra.crearActualizarDetalleCompra import \
     crear_o_actualizar_detalle_compra
+from src.shell.utils import attach_grouped, attach_related
 
 from ..models.compra import Compra
 from ..models.cuota_compra import CuotaCompra
 from ..repositories.compra_repository import actualizarCompra, obtenerCompra
 from ..repositories.detalle_compra_repository import obtenerDetalleCompra
+from .caja_service import obtener_cajas
 from .cuota_compra_service import calcular_saldo_fifo, crear_cuotas_para_compra
 from .local_service import obtener_locales
 from .producto_service import obtener_productos
@@ -42,6 +44,20 @@ def build_compra_entity(payload: dict) -> Compra:
     return Compra(**valid_fields)
 
 
+async def attach_compra_relations(compras: list[dict]) -> list[dict]:
+    """Adjunta las relaciones principales de una colección de compras."""
+    compras = await attach_related(
+        compras, 'id_localfk', obtener_locales, 'id', 'id', 'local'
+    )
+    compras = await attach_related(
+        compras, 'id_proveedorfk', obtener_proveedores, 'id', 'id', 'proveedor'
+    )
+    compras = await attach_related(
+        compras, 'id_cajafk', obtener_cajas, 'id', 'id', 'caja'
+    )
+    return compras
+
+
 async def obtener_compras(filtros: dict = None, columnas: str = '*', joins: list = None, limite: int = 100, offset: int = 0):
     """Retorna compras con filtros opcionales.
     
@@ -51,7 +67,10 @@ async def obtener_compras(filtros: dict = None, columnas: str = '*', joins: list
         joins: Lista de configuraciones de JOIN para filtrar por campos relacionados.
                Ejemplo: [{'table': 'usuarios', 'foreign_key': 'id_usuariofk', 'primary_key': 'id', 'name_field': 'alias', 'nombre_usuario': 'juan'}]
     """
-    return await obtenerCompra(filtros=filtros, columnas=columnas, joins=joins, limite=limite, offset=offset)
+    compras = await obtenerCompra(filtros=filtros, columnas=columnas, joins=joins, limite=limite, offset=offset)
+    if not compras:
+        return compras
+    return await attach_compra_relations(compras)
 
 
 async def obtener_compra_solo(id: int, columnas: str = '*'):
@@ -59,8 +78,10 @@ async def obtener_compra_solo(id: int, columnas: str = '*'):
     if not compras:
         return None
     if isinstance(compras, list):
+        compras = await attach_compra_relations(compras)
         return compras[0] if compras else None
-    return compras
+    compras = await attach_compra_relations([compras])
+    return compras[0]
 
 
 async def obtener_compra_detalles(id: int):

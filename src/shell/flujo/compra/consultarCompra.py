@@ -1,5 +1,6 @@
 from src.infraestructura.repositories.detalle_compra_repository import \
     obtenerDetalleCompra
+from src.infraestructura.services.caja_service import obtener_cajas
 from src.infraestructura.services.compra_service import \
     obtener_compra_solo as obtener_compra_solo_service
 from src.infraestructura.services.compra_service import \
@@ -31,9 +32,9 @@ async def obtener_compra_con_detalles(id: int, solo_detalles: bool = False):
     return compra
 
 
-
-    compras = await attach_related(compras, 'id_clientefk', obtener_clientes, 'id', 'id', 'cliente')
+async def attach_related_data(compras: list[dict]) -> list[dict]:
     compras = await attach_related(compras, 'id_localfk', obtener_locales, 'id', 'id', 'local')
     compras = await attach_related(compras, 'id_proveedorfk', obtener_proveedores, 'id', 'id', 'proveedor')
+    compras = await attach_related(compras, 'id_cajafk', obtener_cajas, 'id', 'id', 'caja')
     compras = await attach_grouped(compras, 'id', obtenerDetalleCompra, 'id_comprafk', 'id_comprafk', 'detalles')
     return compras
