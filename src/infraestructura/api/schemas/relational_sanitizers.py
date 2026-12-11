@@ -104,7 +104,9 @@ class VentaFKOnly(ExtraIgnoredModel):
     id_clientefk: Optional[int] = None
     id_localfk: Optional[int] = None
     id_cajafk: Optional[int] = None
-    id_vendedorfk: Optional[int] = None
+    local: Optional[Any] = None
+    caja: Optional[Any] = None
+    vendedor: Optional[Any] = None
 
 
 class ProductoListResponse(MessageEnvelope[List[ProductoWithDetallesProducto]]):

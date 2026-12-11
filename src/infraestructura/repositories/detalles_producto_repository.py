@@ -216,10 +216,28 @@ async def obtenerDetalleProducto(
                 item.pop("productos", None)
                 item.pop("producto", None)
 
-            # Renombrar y aplanar el campo detalles_precio a precios
+            # Renombrar y aplanar el campo detalles_precio a precios filtrando por día actual
             if include_precios and 'detalles_precio' in item:
                 raw_precios = item.pop('detalles_precio')
-                item['precios'] = [p.get('id_preciofk') if isinstance(p, dict) and 'id_preciofk' in p else p for p in raw_precios]
+                
+                from datetime import datetime
+                dia_actual = datetime.now().strftime("%A").lower()
+                # Mapeo de días en español para coincidir con las columnas del modelo precio
+                dias_map = {
+                    "monday": "lunes",
+                    "tuesday": "martes",
+                    "wednesday": "miercoles",
+                    "thursday": "jueves",
+                    "friday": "viernes",
+                    "saturday": "sabado",
+                    "sunday": "domingo"
+                }
+                dia_key = dias_map.get(dia_actual, "lunes")
+                
+                item['precios'] = [
+                    p.get('id_preciofk') for p in raw_precios 
+                    if isinstance(p, dict) and p.get(dia_key) is True
+                ]
     
     return result
 

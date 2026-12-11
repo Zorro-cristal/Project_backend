@@ -88,6 +88,7 @@ async def agregarProductoApi(
 async def obtenerProductosApi(
     id: Optional[str] = Query(None, description="Filtrar productos por ID"),
     nombre: Optional[str] = Query(None, description="Filtrar productos por nombre parcial"),
+    q: Optional[str] = Query(None, description="Búsqueda genérica (ID si es numérico, o nombre parcial)"),
     estado: Optional[int] = Query(
         None, description="Filtrar productos por estado (1 para activo, 0 para inactivo)"
     ),
@@ -105,10 +106,16 @@ async def obtenerProductosApi(
     offset: int = Query(0, ge=0, description="Offset inicial para paginación"),
 ):
     filtros = {}
+    if q is not None:
+        if q.isdigit():
+            if id is None:
+                filtros["id"] = int(q)
+        else:
+            if nombre is None:
+                filtros["nombre"] = q
+
     if id is not None:
         filtros["id"] = id
-    if nombre is not None:
-        filtros["nombre"] = nombre
     if estado is not None:
         filtros["estado"] = estado
     if id_categoriafk is not None:

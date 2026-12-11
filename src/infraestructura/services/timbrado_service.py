@@ -187,7 +187,8 @@ async def _obtener_or_crear_secuencia_venta(
     return filas[0]
 
 
-async def emitir_cod_num_venta(id_local: int, id_vendedor: int) -> dict:
+async def preparar_cod_num_venta(id_local: int, id_vendedor: int) -> dict:
+    """Obtiene la secuencia y el siguiente número sin incrementarla."""
     timbrado = await obtener_timbrado_vigente()
     id_timbrado = timbrado.get("id")
 
@@ -214,9 +215,8 @@ async def emitir_cod_num_venta(id_local: int, id_vendedor: int) -> dict:
     if id_secuencia is None:
         raise ValueError("La secuencia de venta no tiene identificador")
 
-    # Incremento en una sola sentencia SQL para no reutilizar números concurrentemente.
-    updated = await increment("secuencias_venta", id_secuencia, "ultimo_nro")
-    nuevo = int(updated.get("ultimo_nro") or 0)
+    ultimo_nro = int(secuencia.get("ultimo_nro") or 0)
+    nuevo = ultimo_nro + 1
 
     cod_num_completo = (
         str(cod_local_digits).zfill(3)
@@ -232,3 +232,43 @@ async def emitir_cod_num_venta(id_local: int, id_vendedor: int) -> dict:
         "id_timbrado": id_timbrado,
         "secuencia": nuevo,
     }
+
+
+async def finalizar_cod_num_venta(id_local: int, id_vendedor: int, id_secuencia: int) -> dict:
+    """Incrementa la secuencia después de crear la venta y genera el código final."""
+    updated = await increment("secuencias_venta", id_secuencia, "ultimo_nro")
+    nuevo = int(updated.get("ultimo_nro") or 0)
+
+    locales = await get("locales", {"id": id_local}, limit=1, offset=0, columns="cod_num")
+    vendedores = await get("vendedores", {"id": id_vendedor}, limit=1, offset=0, columns="cod_num")
+    if not locales:
+        raise ValueError(f"Local {id_local} no existe")
+    if not vendedores:
+        raise ValueError(f"Vendedor {id_vendedor} no existe")
+
+    cod_local_digits = re.sub(r"\D", "", str(locales[0].get("cod_num") or "000")) or "0"
+    cod_vendedor_digits = re.sub(r"\D", "", str(vendedores[0].get("cod_num") or "000")) or "0"
+
+    cod_num_completo = (
+        str(cod_local_digits).zfill(3)
+        + "-"
+        + str(cod_vendedor_digits).zfill(3)
+        + "-"
+        + str(nuevo).zfill(7)
+    )
+
+    return {
+        "cod_num_completo": cod_num_completo,
+        "id_secuencia": id_secuencia,
+        "secuencia": nuevo,
+    }
+
+
+async def emitir_cod_num_venta(id_local: int, id_vendedor: int) -> dict:
+    """Mantiene compatibilidad: prepara y finaliza la emisión inmediatamente."""
+    preparado = await preparar_cod_num_venta(id_local, id_vendedor)
+    return await finalizar_cod_num_venta(
+        id_local,
+        id_vendedor,
+        preparado["id_secuencia"],
+    )

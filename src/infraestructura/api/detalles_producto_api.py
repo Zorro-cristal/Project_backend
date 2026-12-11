@@ -1,14 +1,15 @@
+from datetime import datetime
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, HTTPException
 
 from src.infraestructura.adapters.requests.detalles_producto_request import (
     DetalleProductoRequest, DetalleProductoUpdateRequest)
 from src.infraestructura.api.dependencies import permiso_requerido
-
-from ..services.detalles_producto_service import (actualizar_detalles_producto,
-                                                  crear_detalles_producto,
-                                                  obtener_detalles_productos)
+from src.infraestructura.services.detalles_producto_service import (
+    actualizar_detalles_producto, crear_detalles_producto,
+    obtener_detalles_productos)
+from src.shared.utils.constants import DIA_MAP_ESPANOL
 
 router = APIRouter()
 
@@ -93,4 +94,22 @@ async def obtenerDetallesProductosApi(
         limite=limit,
         offset=offset,
     )
+
+    if include_precios and result:
+        # Lógica exclusiva para este endpoint: filtrar por día actual y ordenar
+        dia_actual = datetime.now().strftime("%A").lower()
+        dia_key = DIA_MAP_ESPANOL.get(dia_actual, "lunes")
+
+        for item in result:
+            if 'detalles_precio' in item:
+                raw_precios = item.pop('detalles_precio')
+                # Filtrar solo los que tengan el día actual como True y ordenar por valido_hasta DESC
+                item['precios'] = [
+                    p.get('id_preciofk') for p in raw_precios 
+                    if isinstance(p, dict) and p.get(dia_key) is True
+                ]
+                # Ordenar la lista resultante (aunque ya viene ordenada por el SQL si lo hubiéramos puesto, 
+                # aquí lo hacemos explícitamente sobre los filtrados).
+                item['precios'].sort(key=lambda x: x.get('valido_hasta', ''), reverse=True)
+
     return {"message": result}
