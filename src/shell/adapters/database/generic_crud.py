@@ -108,7 +108,10 @@ def _filter_sql(table: str, filters: dict[str, Any] | None) -> tuple[list[str], 
                 values.append(0)
             continue
 
-        column = f"{_identifier(table)}.{_identifier(field_name)}"
+        if "." in field_name:
+            column = _identifier(field_name)
+        else:
+            column = f"{_identifier(table)}.{_identifier(field_name)}"
         if isinstance(value, (list, tuple, set)):
             items = list(value)
             if not items:
@@ -119,6 +122,12 @@ def _filter_sql(table: str, filters: dict[str, Any] | None) -> tuple[list[str], 
             values.extend(items)
         elif value is None:
             clauses.append(f"{column} IS NULL")
+        elif field_name == "nombre":
+            clauses.append(f"{column} LIKE ?")
+            values.append(f"%{_db_value(value)}%")
+        elif field_name == "nombre":
+            clauses.append(f"{column} LIKE ?")
+            values.append(f"%{_db_value(value)}%")
         else:
             clauses.append(f"{column} {operator} ?")
             values.append(_db_value(value))

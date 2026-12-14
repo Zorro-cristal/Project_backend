@@ -1,7 +1,6 @@
-from datetime import datetime
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Query, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from src.infraestructura.adapters.requests.detalles_producto_request import (
     DetalleProductoRequest, DetalleProductoUpdateRequest)
@@ -9,7 +8,6 @@ from src.infraestructura.api.dependencies import permiso_requerido
 from src.infraestructura.services.detalles_producto_service import (
     actualizar_detalles_producto, crear_detalles_producto,
     obtener_detalles_productos)
-from src.shared.utils.constants import DIA_MAP_ESPANOL
 
 router = APIRouter()
 
@@ -38,11 +36,16 @@ async def agregarDetalleProductoApi(requestBody: DetalleProductoRequest, current
     return {"message": result}
 
 @router.get("/{cod_barra}", dependencies=[Depends(permiso_requerido('Productos', 'leer'))], summary="Obtener detalle de producto por código de barra", description="Obtiene el detalle del producto asociado a un código de barra e incluye producto y precios.")
-async def obtenerDetalleProductoPorCodBarraApi(cod_barra: str):
+async def obtenerDetalleProductoPorCodBarraApi(
+    cod_barra: str, 
+    include: Optional[str] = Query(None, description="Filtro de inclusiones: 'precios' para incluir precios asociados.")
+):
+    include_values = {value.strip() for value in (include or "").split(",")}
+    
     result = await obtener_detalles_productos(
         filtros={"cod_barra": cod_barra},
         include_producto=True,
-        include_precios=True,
+        include_precios="precios" in include_values,
         filtros_producto=None
     )
     return {"message": result}
@@ -82,9 +85,9 @@ async def obtenerDetallesProductosApi(
     if es_comida is not None:
         filtros_producto["es_comida"] = es_comida
     
-    # Determinar qué inclusiones solicitar
-    include_producto = include == "producto" or (include and "producto" in include)
-    include_precios = include == "precios" or (include and "precios" in include)
+    include_values = {value.strip() for value in (include or "").split(",")}
+    include_producto = "producto" in include_values
+    include_precios = "precios" in include_values
     
     result = await obtener_detalles_productos(
         filtros, 
@@ -94,22 +97,5 @@ async def obtenerDetallesProductosApi(
         limite=limit,
         offset=offset,
     )
-
-    if include_precios and result:
-        # Lógica exclusiva para este endpoint: filtrar por día actual y ordenar
-        dia_actual = datetime.now().strftime("%A").lower()
-        dia_key = DIA_MAP_ESPANOL.get(dia_actual, "lunes")
-
-        for item in result:
-            if 'detalles_precio' in item:
-                raw_precios = item.pop('detalles_precio')
-                # Filtrar solo los que tengan el día actual como True y ordenar por valido_hasta DESC
-                item['precios'] = [
-                    p.get('id_preciofk') for p in raw_precios 
-                    if isinstance(p, dict) and p.get(dia_key) is True
-                ]
-                # Ordenar la lista resultante (aunque ya viene ordenada por el SQL si lo hubiéramos puesto, 
-                # aquí lo hacemos explícitamente sobre los filtrados).
-                item['precios'].sort(key=lambda x: x.get('valido_hasta', ''), reverse=True)
 
     return {"message": result}

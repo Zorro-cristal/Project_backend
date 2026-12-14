@@ -22,26 +22,55 @@ async def obtenerDetalleProducto(
     stock_minimo = filtros.pop("stock_minimo", None)
     cargar_producto = include_producto or stock_minimo is not None
     
-    # Construir columnas con relaciones usando proyecciones anidadas para evitar aplanamiento y colisiones
-    if cargar_producto and include_precios:
-        columnas = f"*, productos({producto_cols}), detalles_precio(id_preciofk(id,monto,valido_desde,valido_hasta))"
-    elif cargar_producto:
-        columnas = f"*, productos({producto_cols})"
-    elif include_precios:
-        columnas = f"* , detalles_precio(id_preciofk(id,monto,valido_desde,valido_hasta))"
-
     result = await get(
         'detalles_producto',
         filtros,
         None if stock_minimo is not None else limite,
         0 if stock_minimo is not None else offset,
-        columns=columnas,
+        columns="*",
     )
 
     if result:
         codigos_barra = [
             item["cod_barra"] for item in result if item.get("cod_barra") is not None
         ]
+
+        if cargar_producto:
+            ids_producto = list({
+                item["id_productofk"]
+                for item in result
+                if item.get("id_productofk") is not None
+                and not isinstance(item.get("productos") or item.get("producto"), dict)
+            })
+            productos = await get("productos", {"id": ids_producto}, limit=None) if ids_producto else []
+            productos_por_id = {producto["id"]: producto for producto in productos}
+            for item in result:
+                producto = productos_por_id.get(item.get("id_productofk"))
+                if producto is not None:
+                    item["productos"] = producto
+
+        if include_precios:
+            relaciones = await get(
+                "detalles_precio",
+                {"id_detalleproductofk": codigos_barra},
+                limit=None,
+            )
+            ids_precio = list({
+                relacion["id_preciofk"]
+                for relacion in relaciones
+                if relacion.get("id_preciofk") is not None
+            })
+            precios = await get("precios", {"id": ids_precio}, limit=None) if ids_precio else []
+            precios_por_id = {precio["id"]: precio for precio in precios}
+            precios_por_codigo: dict[str, list[dict]] = {}
+            for relacion in relaciones:
+                precio = precios_por_id.get(relacion.get("id_preciofk"))
+                codigo = relacion.get("id_detalleproductofk")
+                if precio is not None and codigo is not None:
+                    precios_por_codigo.setdefault(codigo, []).append(precio)
+            for item in result:
+                item["precios"] = precios_por_codigo.get(item.get("cod_barra"), [])
+
         stock_total_por_codigo: dict[str, int] = {}
         for inicio in range(0, len(codigos_barra), 500):
             lote_codigos = codigos_barra[inicio : inicio + 500]
@@ -216,29 +245,6 @@ async def obtenerDetalleProducto(
                 item.pop("productos", None)
                 item.pop("producto", None)
 
-            # Renombrar y aplanar el campo detalles_precio a precios filtrando por día actual
-            if include_precios and 'detalles_precio' in item:
-                raw_precios = item.pop('detalles_precio')
-                
-                from datetime import datetime
-                dia_actual = datetime.now().strftime("%A").lower()
-                # Mapeo de días en español para coincidir con las columnas del modelo precio
-                dias_map = {
-                    "monday": "lunes",
-                    "tuesday": "martes",
-                    "wednesday": "miercoles",
-                    "thursday": "jueves",
-                    "friday": "viernes",
-                    "saturday": "sabado",
-                    "sunday": "domingo"
-                }
-                dia_key = dias_map.get(dia_actual, "lunes")
-                
-                item['precios'] = [
-                    p.get('id_preciofk') for p in raw_precios 
-                    if isinstance(p, dict) and p.get(dia_key) is True
-                ]
-    
     return result
 
 
