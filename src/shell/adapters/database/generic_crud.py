@@ -226,6 +226,8 @@ async def get(
 async def insert(table: str, data: dict[str, Any]) -> dict[str, Any]:
     payload = dict(data)
     primary_key = TABLE_PRIMARY_KEYS.get(table)
+    if primary_key == "id" and payload.get(primary_key) == 0:
+        payload.pop(primary_key)
     if table not in {"secuencias_venta", "audit_login"} and "fecha_creado" not in payload:
         payload["fecha_creado"] = datetime.now(timezone.utc).isoformat()
 
@@ -242,8 +244,10 @@ async def insert(table: str, data: dict[str, Any]) -> dict[str, Any]:
             sql,
             tuple(_db_value(payload[field]) for field in fields),
         )
-        row_id = payload.get(primary_key) if primary_key else cursor.lastrowid
         key = primary_key or "id"
+        row_id = payload.get(key)
+        if row_id is None and key == "id":
+            row_id = cursor.lastrowid
         rows = _rows(
             connection,
             f"SELECT * FROM {_identifier(table)} WHERE {_identifier(key)} = ? LIMIT 1",

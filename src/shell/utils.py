@@ -5,7 +5,7 @@ from typing import Any, Dict, Optional, Union
 
 def _is_json_primitive(value: Any) -> bool:
     """Permite que viaje a Supabase solo lo que típicamente es serializable."""
-    return value is None or isinstance(value, (str, int, float, bool))
+    return value is None or isinstance(value, (str, int, float, bool, datetime))
 
 
 def prepararPayloadDb(
@@ -30,6 +30,16 @@ def prepararPayloadDb(
         payload = asdict(data)
     else:
         payload = dict(data)  # Asegura que sea un dict mutable
+
+    # Manejo especial de fechas para garantizar que no se pierdan al pasar por el helper.
+    for key in ['valido_desde', 'valido_hasta']:
+        if key in payload and isinstance(payload[key], str):
+            try:
+                payload[key] = datetime.fromisoformat(payload[key].replace('Z', '+00:00'))
+            except ValueError:
+                # Si no es un formato ISO válido, lo dejamos como string y dejamos que la BD lo maneje,
+                # aunque idealmente debería fallar en API si el formato es incorrecto.
+                pass
 
     # Evita violaciones NOT NULL en BD: no mandes claves con valor None.
     for key in list(payload.keys()):
