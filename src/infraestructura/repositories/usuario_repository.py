@@ -19,7 +19,7 @@ class UsuarioRepositoryImpl(UsuarioRepository):
             estado=item.get("estado"),
             fecha_creado=item.get("fecha_creado"),
             id_rolfk=item.get("id_rolfk"),
-            id_personafkfk=item.get("id_personafk"),
+            id_personafk=item.get("id_personafk"),
             actualizado_por=item.get("actualizado_por")
         )
 
@@ -38,7 +38,7 @@ class UsuarioRepositoryImpl(UsuarioRepository):
                 estado=item.get("estado"),
                 fecha_creado=item.get("fecha_creado"),
                 id_rolfk=item.get("id_rolfk"),
-                id_personafkfk=item.get("id_personafk"),
+                id_personafk=item.get("id_personafk"),
                 actualizado_por=item.get("actualizado_por")
             ) for item in results
         ]
@@ -49,7 +49,7 @@ class UsuarioRepositoryImpl(UsuarioRepository):
             "contra": usuario.contra,
             "estado": usuario.estado,
             "id_rolfk": usuario.id_rolfk,
-            "id_personafkfk": usuario.id_personafkfk,
+            "id_personafk": usuario.id_personafk,
             "actualizado_por": usuario.actualizado_por
         }
 
@@ -62,7 +62,7 @@ class UsuarioRepositoryImpl(UsuarioRepository):
                 estado=usuario.estado,
                 fecha_creado="N/A",
                 id_rolfk=usuario.id_rolfk,
-                id_personafkfk=usuario.id_personafkfk,
+                id_personafk=usuario.id_personafk,
                 actualizado_por=usuario.actualizado_por
             )
         else:
@@ -74,7 +74,7 @@ class UsuarioRepositoryImpl(UsuarioRepository):
                 estado=usuario.estado,
                 fecha_creado="N/A",
                 id_rolfk=usuario.id_rolfk,
-                id_personafkfk=usuario.id_personafkfk,
+                id_personafk=usuario.id_personafk,
                 actualizado_por=usuario.actualizado_por
             )
 
@@ -88,7 +88,7 @@ class UsuarioRepositoryImpl(UsuarioRepository):
             estado=datos.get("estado", 1),
             fecha_creado="N/A",
             id_rolfk=datos.get("id_rolfk"),
-            id_personafkfk=datos.get("id_personafk"),
+            id_personafk=datos.get("id_personafk"),
             actualizado_por=datos.get("actualizado_por")
         )
 
@@ -101,20 +101,56 @@ async def obtenerUsuarios(
     incluir_contra: bool = False,
 ) -> List[Dict[str, Any]]:
     repo = UsuarioRepositoryImpl()
-    usuarios = await repo.obtener_por_filtros(filtros, limite, offset)
+    
+    joins = [
+        {
+            "table": "personas",
+            "source_table": "usuarios",
+            "foreign_key": "id_personafk",
+            "primary_key": "cedula",
+            "type": "LEFT",
+        },
+    ]
+    
+    columns_with_joins = columnas + ", personas(cedula, nombres, apellidos, telefono)"
+
+    results = await get(
+        'usuarios',
+        filtros,
+        limite,
+        offset,
+        columns=columns_with_joins,
+        joins=joins,
+    )
+    
     resultado = []
-    for usuario in usuarios:
-        usuario_data = {
-            "id": usuario.id,
-            "alias": usuario.alias,
-            "estado": usuario.estado,
-            "fecha_creado": usuario.fecha_creado,
-            "id_rolfk": usuario.id_rolfk,
-            "id_personafk": usuario.id_personafkfk,
-            "actualizado_por": usuario.actualizado_por,
+    for item in results:
+        persona_data = {
+            "cedula": item.get("personas.cedula"),
+            "nombres": item.get("personas.nombres"),
+            "apellidos": item.get("personas.apellidos"),
+            "telefono": item.get("personas.telefono"),
         }
+        
+        # Si todos los valores de persona son None, asignamos None a la clave "personas"
+        if not any([persona_data["cedula"], persona_data["nombres"], persona_data["apellidos"], persona_data["telefono"]]):
+            personas_to_return = None
+        else:
+            personas_to_return = persona_data
+            
+        usuario_data = {
+            "id": item.get("id"),
+            "alias": item.get("alias"),
+            "estado": item.get("estado"),
+            "fecha_creado": item.get("fecha_creado"),
+            "id_rolfk": item.get("id_rolfk"),
+            "id_personafk": item.get("id_personafk"),
+            "actualizado_por": item.get("actualizado_por"),
+            "personas": personas_to_return, # Anidando los datos
+        }
+        
         if incluir_contra:
-            usuario_data["contra"] = usuario.contra
+            usuario_data["contra"] = item.get("contra")
         resultado.append(usuario_data)
     return resultado
 
@@ -133,7 +169,7 @@ async def actualizarUsuario(datos: Union[Usuario, Dict[str, Any]], id: Optional[
             estado=datos.get("estado", 1),
             fecha_creado="N/A",
             id_rolfk=datos.get("id_rolfk"),
-            id_personafkfk=datos.get("id_personafk"),
+            id_personafk=datos.get("id_personafk"),
             actualizado_por=datos.get("actualizado_por"),
         )
         return await repo.guardar(usuario)

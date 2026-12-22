@@ -8,7 +8,20 @@ from src.shell.utils import normalizar_booleanos, prepararPayloadDb
 
 class ClienteRepositoryImpl(ClienteRepository):
     async def obtener_por_id(self, id: int) -> Optional[Cliente]:
-        results = await get('clientes', filters={"id": id})
+        joins = [{
+            "table": "personas",
+            "foreign_key": "id_personafk",
+            "primary_key": "cedula",
+            "type": "LEFT",
+            "result_key": "personas",
+            "columns": {
+                "cedula": "cedula",
+                "nombres": "nombres",
+                "apellidos": "apellidos",
+                "telefono": "telefono",
+            },
+        }]
+        results = await get('clientes', filters={"id": id}, joins=joins)
         if not results:
             return None
         item = results[0]
@@ -19,7 +32,8 @@ class ClienteRepositoryImpl(ClienteRepository):
             razon_social=item.get("razon_social"),
             persona_fisica=item.get("persona_fisica"),
             fecha_creado=item.get("fecha_creado"),
-            actualizado_por=item.get("actualizado_por")
+            actualizado_por=item.get("actualizado_por"),
+            personas=item.get("personas")
         )
 
     async def obtener_por_filtros(
@@ -28,7 +42,26 @@ class ClienteRepositoryImpl(ClienteRepository):
         limite: Optional[int] = 100, 
         offset: Optional[int] = 0
     ) -> List[Cliente]:
-        results = await get('clientes', filtros, limite, offset)
+        joins = [{
+            "table": "personas",
+            "foreign_key": "id_personafk",
+            "primary_key": "cedula",
+            "type": "LEFT",
+            "result_key": "personas",
+            "columns": {
+                "cedula": "cedula",
+                "nombres": "nombres",
+                "apellidos": "apellidos",
+                "telefono": "telefono",
+            },
+        }]
+        results = await get(
+            'clientes',
+            filtros,
+            limite,
+            offset,
+            joins=joins,
+        )
         return [
             Cliente(
                 id=item.get("id"),
@@ -37,7 +70,8 @@ class ClienteRepositoryImpl(ClienteRepository):
                 razon_social=item.get("razon_social"),
                 persona_fisica=item.get("persona_fisica"),
                 fecha_creado=item.get("fecha_creado"),
-                actualizado_por=item.get("actualizado_por")
+                actualizado_por=item.get("actualizado_por"),
+                personas=item.get("personas")
             ) for item in results
         ]
 
@@ -99,6 +133,7 @@ async def obtenerCliente(filtros: Optional[Dict[str, Any]] = None, limite: int =
             "persona_fisica": cliente.persona_fisica,
             "fecha_creado": cliente.fecha_creado,
             "actualizado_por": cliente.actualizado_por,
+            "personas": cliente.personas,
         }
         for cliente in clientes
     ]

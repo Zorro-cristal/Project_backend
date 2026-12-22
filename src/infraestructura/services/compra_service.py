@@ -19,18 +19,19 @@ from .proveedor_service import obtener_proveedores
 
 
 def _convert_fecha(value) -> Optional[datetime]:
-    """Convierte string de fecha a datetime, manteniendo datetime sin cambios."""
+    """Convierte strings ISO 8601 y formatos locales a datetime."""
     if value is None:
         return None
     if isinstance(value, datetime):
         return value
     if isinstance(value, str):
-        # Soporta formatos: "2026-06-12", "2026-06-12T10:00:00", "2026-06-12 10:00:00"
-        for fmt in ("%Y-%m-%d", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S.%f"):
-            try:
-                return datetime.strptime(value, fmt)
-            except ValueError:
-                continue
+        normalized = value.strip()
+        if normalized.endswith("Z"):
+            normalized = f"{normalized[:-1]}+00:00"
+        try:
+            return datetime.fromisoformat(normalized)
+        except ValueError:
+            pass
     raise ValueError(f"Formato de fecha inválido: {value}")
 
 

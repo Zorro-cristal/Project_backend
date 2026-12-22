@@ -52,6 +52,8 @@ def _identifier(value: str) -> str:
 def _db_value(value: Any) -> Any:
     if isinstance(value, (dict, list, tuple)):
         return str(value)
+    if isinstance(value, datetime):
+        return value.isoformat()
     if isinstance(value, bool):
         return 1 if value else 0
     return value
@@ -133,9 +135,16 @@ def _filter_sql(table: str, filters: dict[str, Any] | None) -> tuple[list[str], 
             values.append(_db_value(value))
 
     if compound:
-        expression, compound_values = compound
+        if isinstance(compound, (tuple, list)) and len(compound) == 2:
+            expression, compound_values = compound
+        elif isinstance(compound, str):
+            expression = compound
+            compound_values = []
+        else:
+            raise ValueError("El filtro compuesto debe incluir una expresion y sus valores")
         clauses.append(f"({expression})")
-        values.extend(compound_values)
+        if isinstance(compound_values, (list, tuple, set)):
+            values.extend(compound_values)
 
     return clauses, values
 

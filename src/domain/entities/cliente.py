@@ -11,3 +11,4 @@ class Cliente:
     persona_fisica: int
     fecha_creado: str
     actualizado_por: Optional[int]
+    personas: Optional[dict] = None

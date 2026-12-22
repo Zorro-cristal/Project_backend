@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import List, Optional
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, validator
 
 from src.infraestructura.adapters.requests.caja_request import CajaRequest
 from src.infraestructura.adapters.requests.detalle_compra_request import \

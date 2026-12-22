@@ -55,11 +55,16 @@ async def obtenerClientesApi(
     filtros = {}
     if q is not None:
         if q.isnumeric():
-            filtros["personas.cedula"] = q
+            filtros["__filtro_compuesto"] = (
+                "personas.cedula LIKE ?",
+                (f"%{q}%",),
+            )
         else:
             q = q.replace(" ", "%")
-            # Usamos el filtro especial para la lógica compleja de OR
-            filtros["__filtro_compuesto"] = f"personas.nombres LIKE '%{q}%' OR personas.apellidos LIKE '%{q}%'"
+            filtros["__filtro_compuesto"] = (
+                "personas.nombres LIKE ? OR personas.apellidos LIKE ?",
+                (f"%{q}%", f"%{q}%"),
+            )
     if id is not None:
         filtros["id"] = id
     if ruc is not None:

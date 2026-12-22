@@ -61,12 +61,16 @@ async def obtenerProveedoresApi(
     filtros = {}
     if q is not None:
         if q.isnumeric():
-            # Si es numérico, buscamos en cedula, id_personafk e id usando LIKE para permitir coincidencias parciales
-            filtros["__filtro_compuesto"] = f"personas.cedula LIKE '%{q}%' OR proveedores.id_personafk LIKE '%{q}%' OR proveedores.id LIKE '%{q}%'"
+            filtros["__filtro_compuesto"] = (
+                "personas.cedula LIKE ? OR proveedores.id_personafk LIKE ? OR proveedores.id LIKE ?",
+                (f"%{q}%", f"%{q}%", f"%{q}%"),
+            )
         else:
             q = q.replace(" ", "%")
-            # Si es texto, buscamos en nombres, apellidos y razón social usando LIKE
-            filtros["__filtro_compuesto"] = f"personas.nombres LIKE '%{q}%' OR personas.apellidos LIKE '%{q}%' OR proveedores.razon_social LIKE '%{q}%'"
+            filtros["__filtro_compuesto"] = (
+                "personas.nombres LIKE ? OR personas.apellidos LIKE ? OR proveedores.razon_social LIKE ?",
+                (f"%{q}%", f"%{q}%", f"%{q}%"),
+            )
     if id is not None:
         filtros["id"] = id
     if razon_social is not None:
