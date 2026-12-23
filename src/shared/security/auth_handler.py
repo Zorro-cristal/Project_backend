@@ -1,15 +1,7 @@
 from datetime import datetime, timedelta
 from typing import Optional
 
-from jose import JWTError, jwt
-
-from src.configs.settings import get_settings
-
-settings = get_settings()
-
-from datetime import datetime, timedelta
-from typing import Optional
-
+from fastapi import HTTPException
 from jose import JWTError, jwt
 
 from src.configs.settings import get_settings
@@ -37,6 +29,5 @@ def decodificar_token(token: str):
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
         return payload
     except JWTError as e:
-        # En lugar de retornar None, lanzamos un ValueError para que el middleware/dependencia 
-        # pueda capturarlo y lanzar la excepción correcta (Unauthorized).
-        raise ValueError(f"Token inválido o expirado: {str(e)}")
+        # En lugar de retornar None, lanzamos una HTTPException 401 para que FastAPI la maneje correctamente.
+        raise HTTPException(status_code=401, detail=f"Token inválido o expirado: {str(e)}")
