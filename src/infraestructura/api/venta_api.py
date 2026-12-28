@@ -52,8 +52,12 @@ async def agregarVentaApi(
 ):
     payload = requestBody.model_dump()
 
-    # El vendedor se obtiene desde la caja seleccionada (cajas.id_usuariofk).
-    # id_vendedorfk no se recibe ni se persiste en ventas.
+    actor_id = current_user.get("id")
+    if actor_id is None:
+        raise HTTPException(status_code=401, detail="No se pudo determinar el usuario autenticado.")
+    payload["actualizado_por"] = actor_id
+
+    # id_vendedorfk se resuelve desde el usuario autenticado y no se persiste en ventas.
     payload.pop("id_vendedorfk", None)
 
     # Limpiar campos que no se deben persistir al crear

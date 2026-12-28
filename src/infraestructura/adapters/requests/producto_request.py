@@ -37,3 +37,19 @@ class ProductoUpdateRequest(BaseModel):
     id_marcafk: Optional[int] = Field(None, alias="id_marcafk")
 
     model_config = ConfigDict(validate_by_name=True)
+
+
+class ProductoVentaRequest(BaseModel):
+    nombre: str
+    descripcion: Optional[str] = None
+    estado: int = 1
+    impuesto: int
+    pesable: bool
+    perecedero: bool = False
+    unidad_medida: str
+    es_ingrediente: Optional[bool] = None
+    es_comida: Optional[bool] = None
+    id_categoriafk: int = Field(..., alias="id_categoriafk")
+    id_marcafk: int = Field(..., alias="id_marcafk")
+
+    model_config = ConfigDict(validate_by_name=True)

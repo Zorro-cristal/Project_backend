@@ -1,3 +1,4 @@
+from dataclasses import replace
 from typing import Optional
 
 from src.configs.settings import get_settings
@@ -8,7 +9,7 @@ from src.infraestructura.adapters.externals.openmeteo import \
 from src.infraestructura.services.usuario_service import obtener_usuarios
 from src.shell.utils import attach_grouped, attach_related
 
-from ..models.venta import Venta
+from src.domain.entities.venta import Venta
 from ..repositories.detalle_venta_repository import obtenerDetalleVenta
 from ..repositories.local_repository import obtenerLocal
 from ..repositories.orden_repository import \
@@ -53,8 +54,37 @@ async def obtener_clima_para_venta_por_local(id_localfk: int):
 
 
 def build_venta_entity(payload: dict) -> Venta:
-    valid_fields = {key: value for key, value in payload.items() if key in Venta.__annotations__}
-    return Venta(**valid_fields)
+    return Venta(
+        id=payload.get("id"),
+        fecha=payload.get("fecha"),
+        total_cuotas=payload.get("total_cuotas"),
+        monto_entrega=float(payload.get("monto_entrega") or 0),
+        tipo_credito=payload.get("tipo_credito"),
+        estado=payload.get("estado", 1),
+        cod_num=payload.get("cod_num"),
+        clima=payload.get("clima"),
+        temperatura=payload.get("temperatura"),
+        humedad=payload.get("humedad"),
+        velocidad_viento=float(payload.get("velocidad_viento") or 0),
+        lluvia=float(payload.get("lluvia") or 0),
+        precipitaciones=float(payload.get("precipitaciones") or 0),
+        evento_festivo=bool(payload.get("evento_festivo")),
+        cantidad_personas=payload.get("cantidad_personas"),
+        ocupacion=payload.get("ocupacion"),
+        id_cliente=payload.get("id_clientefk"),
+        id_cobrador=payload.get("id_cobradorfk"),
+        id_secuencias_venta=payload.get("id_secuencias_ventafk"),
+        fecha_creado=payload.get("fecha_creado"),
+        actualizado_por=payload.get("actualizado_por"),
+        id_local=payload.get("id_localfk"),
+        id_caja=payload.get("id_cajafk"),
+    )
+
+
+def _id_de_venta(resultado):
+    if isinstance(resultado, dict):
+        return resultado.get("id_venta") or resultado.get("id")
+    return getattr(resultado, "id", None)
 
 
 async def attach_base_data(ventas: list[dict]) -> list[dict]:
@@ -195,14 +225,15 @@ async def crear_venta(payload: dict, _ya_procesado: bool = False, _detalles_vent
     id_secuencia_a_finalizar = payload.get('id_secuencias_ventafk')
     id_local_a_finalizar = payload.get('id_localfk')
     id_cajafk = payload.get('id_cajafk')
-    if id_cajafk is not None:
+    id_usuariofk = payload.get('actualizado_por')
+    if id_usuariofk is None and id_cajafk is not None:
         cajas = await obtener_cajas({'id': id_cajafk}, columnas='id_usuariofk')
         caja = cajas[0] if isinstance(cajas, list) and cajas else cajas
         id_usuariofk = caja.get('id_usuariofk') if caja else None
-        if id_usuariofk is not None:
-            vendedores = await obtener_vendedores({'id_usuariofk': id_usuariofk})
-            vendedor = vendedores[0] if isinstance(vendedores, list) and vendedores else vendedores
-            id_vendedor = vendedor.get('id') if vendedor else None
+    if id_usuariofk is not None:
+        vendedores = await obtener_vendedores({'id_usuariofk': id_usuariofk})
+        vendedor = vendedores[0] if isinstance(vendedores, list) and vendedores else vendedores
+        id_vendedor = vendedor.get('id') if vendedor else None
 
     # Debug para verificar que nunca persiste un id desde el request
 
@@ -320,9 +351,6 @@ async def crear_venta(payload: dict, _ya_procesado: bool = False, _detalles_vent
         'id',
         f"Local con ID {payload.get('id_localfk')} no existe",
     )
-# Evitar persistir referencias no exigidas por el flujo de entidad.
-    payload.pop('id_localfk', None)
-
 # Extraer detalles_venta antes de construir la entidad venta
 # Si ya fueron extraídos por crear_venta_contado/crear_venta_credito, usarlos; si no, extraer del payload
     if _detalles_venta_extraidos is not None:
@@ -341,9 +369,7 @@ async def crear_venta(payload: dict, _ya_procesado: bool = False, _detalles_vent
     
     # Obtener el ID de la venta creado
     # El resultado puede tener 'id_venta' o 'id' dependiendo de la tabla
-    id_venta = None
-    if resultado:
-        id_venta = resultado.get('id_venta') or resultado.get('id')
+    id_venta = _id_de_venta(resultado)
     
     # Depuración: mostrar el resultado y el ID obtenido
     print(f"[crear_venta] resultado: {resultado}")
@@ -485,7 +511,10 @@ async def crear_venta(payload: dict, _ya_procesado: bool = False, _detalles_vent
             id_secuencia=id_secuencia_a_finalizar,
         )
         await actualizarVenta({'cod_num': finalizado['cod_num_completo']}, id_venta)
-        resultado['cod_num'] = finalizado['cod_num_completo']
+        if isinstance(resultado, dict):
+            resultado['cod_num'] = finalizado['cod_num_completo']
+        else:
+            resultado = replace(resultado, cod_num=finalizado['cod_num_completo'])
 
     return resultado
 
@@ -506,9 +535,6 @@ async def actualizar_venta(id: int, payload: dict):
         'id',
         f"Local con ID {payload.get('id_localfk')} no existe",
     )
-    # Nota: ventas NO tiene id_cajafk en el esquema.
-    payload.pop('id_cajafk', None)
-
 # Extraer detalles_venta para procesarlos
     detalles_venta = payload.pop('detalles_venta', None)
     
@@ -577,7 +603,7 @@ async def crear_venta_contado(payload: dict) -> dict:
     resultado = await crear_venta(payload, _ya_procesado=True, _detalles_venta_extraidos=detalles_venta)
     
     # Obtener ID de la venta creada
-    id_venta = resultado.get('id_venta') or resultado.get('id')
+    id_venta = _id_de_venta(resultado)
     
     # Registrar el pago (tipo=1 Entrega)
     await registrar_pago_contado(
@@ -655,7 +681,7 @@ async def crear_venta_credito(payload: dict) -> dict:
     resultado = await crear_venta(payload, _ya_procesado=True, _detalles_venta_extraidos=detalles_venta)
     
     # Obtener ID de la venta creada
-    id_venta = resultado.get('id_venta') or resultado.get('id')
+    id_venta = _id_de_venta(resultado)
     
     # Generar las cuotas
     cuotas = await crear_cuotas_para_venta(

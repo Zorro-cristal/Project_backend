@@ -123,6 +123,8 @@ class VentaRepositoryImpl(VentaRepository):
             "id_clientefk": venta.id_cliente,
             "id_cobradorfk": venta.id_cobrador,
             "id_secuencias_ventafk": venta.id_secuencias_venta,
+            "id_localfk": venta.id_local,
+            "id_cajafk": venta.id_caja,
             "actualizado_por": venta.actualizado_por
         }, exclude_fields=campos_excluir)
 
@@ -160,7 +162,12 @@ class VentaRepositoryImpl(VentaRepository):
                 id_cobrador=venta.id_cobrador,
                 id_secuencias_venta=venta.id_secuencias_venta,
                 fecha_creado=venta.fecha_creado,
-                actualizado_por=venta.actualizado_por
+                actualizado_por=venta.actualizado_por,
+                local=venta.local,
+                vendedor=venta.vendedor,
+                monto_total=venta.monto_total,
+                id_local=venta.id_local,
+                id_caja=venta.id_caja,
             )
         else:
             result = await update('ventas', venta.id, payload)
@@ -185,7 +192,12 @@ class VentaRepositoryImpl(VentaRepository):
                 id_cobrador=venta.id_cobrador,
                 id_secuencias_venta=venta.id_secuencias_venta,
                 fecha_creado=venta.fecha_creado,
-                actualizado_por=venta.actualizado_por
+                actualizado_por=venta.actualizado_por,
+                local=venta.local,
+                vendedor=venta.vendedor,
+                monto_total=venta.monto_total,
+                id_local=venta.id_local,
+                id_caja=venta.id_caja,
             )
 
     async def actualizar(self, id: int, datos: Dict[str, Any]) -> Optional[Venta]:
@@ -296,6 +308,8 @@ async def actualizarVenta(datos: Union[Venta, Dict[str, Any]], id: Optional[int]
             id_secuencias_venta=datos.get("id_secuencias_ventafk"),
             fecha_creado=datos.get("fecha_creado"),
             actualizado_por=datos.get("actualizado_por"),
+            id_local=datos.get("id_localfk"),
+            id_caja=datos.get("id_cajafk"),
         )
         return await repo.guardar(venta)
     return await repo.actualizar(id, datos)

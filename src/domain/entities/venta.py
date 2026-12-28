@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import List, Optional
+from typing import Optional
 
 
 @dataclass(frozen=True)
@@ -25,8 +25,8 @@ class Venta:
     id_secuencias_venta: int
     fecha_creado: str
     actualizado_por: Optional[int]
-    local: Optional[dict]
-    vendedor: Optional[dict]
-    monto_total: float
+    local: Optional[dict] = None
+    vendedor: Optional[dict] = None
+    monto_total: Optional[float] = None
     id_local: Optional[int] = None
     id_caja: Optional[int] = None

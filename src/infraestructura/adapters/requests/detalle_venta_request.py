@@ -1,9 +1,9 @@
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
 
 from src.infraestructura.adapters.requests.producto_request import \
-    ProductoRequest
+    ProductoVentaRequest
 
 
 # =============================================================================
@@ -11,14 +11,23 @@ from src.infraestructura.adapters.requests.producto_request import \
 # =============================================================================
 class DetalleVentaBase(BaseModel):
     """Base model con campos comunes."""
-    precio: float | list[dict]
+    precio: float
     descuento: Optional[float] = None
     id_detalleproductofk: Optional[str] = None
     id_ventafk: Optional[int] = None
-    producto: Optional[ProductoRequest] = None
+    producto: Optional[ProductoVentaRequest] = None
     # subtotal se calcula en el servicio, no se recibe en entrada
 
     model_config = ConfigDict(validate_by_name=True)
+
+    @field_validator("precio", mode="before")
+    @classmethod
+    def normalizar_precio(cls, precio):
+        if isinstance(precio, list):
+            if not precio or not isinstance(precio[0], dict) or precio[0].get("monto") is None:
+                raise ValueError("El precio debe incluir un monto.")
+            return precio[0]["monto"]
+        return precio
 
 
 # =============================================================================
