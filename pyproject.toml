@@ -24,3 +24,12 @@ dev = ["pytest==9.0.2"]
 
 [tool.fastapi]
 app = "src.api.index:app"
+
+[tool.pytest.ini_options]
+filterwarnings = [
+	"ignore::pydantic.warnings.PydanticDeprecatedSince212",
+	"ignore:datetime\\.datetime\\.utcnow\\(\\) is deprecated.*:DeprecationWarning:jose\\.jwt",
+	"ignore:The 'timeout' parameter is deprecated.*:DeprecationWarning",
+	"ignore:The 'verify' parameter is deprecated.*:DeprecationWarning:supabase\\._sync\\.client",
+	"ignore:.*BlockingPortal.*:DeprecationWarning:starlette\\.testclient",
+]

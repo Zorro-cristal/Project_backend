@@ -9,7 +9,9 @@ from src.infraestructura.repositories.refresh_token_repository import \
 from src.infraestructura.repositories.usuario_repository import obtenerUsuarios
 from src.infraestructura.services.rol_service import obtener_roles
 from src.shared.security.auth_handler import (crear_refresh_token,
-                                              crear_token_acceso)
+                                              crear_token_acceso,
+                                              decodificar_token,
+                                              hash_refresh_token)
 from src.shared.security.password_hasher import verify_password
 from src.shared.utils.security_utils import get_client_ip, normalize_alias
 from src.shell.utils import attach_related
@@ -49,7 +51,12 @@ async def _register_login_event(data: dict) -> None:
         return
 
 
-async def procesarLogin(usuario: Usuario, request=None):
+async def procesarLogin(
+    usuario: Usuario,
+    request=None,
+    *,
+    id_empresa: str | int,
+):
     alias_normalizado = normalize_alias(usuario.alias)
     client_ip = get_client_ip(request)[:64] if request else "unknown"
     headers = getattr(request, "headers", {}) if request else {}
@@ -159,18 +166,32 @@ async def procesarLogin(usuario: Usuario, request=None):
     # --- Nueva Lógica de Tokenización con Refresh Token y Sesión Única ---
     token_acceso = crear_token_acceso(data={
         "sub": str(usuario_id), 
+        "id_empresa": id_empresa,
         "alias": alias_normalizado,
         "rol": rol["nombre"] if rol else "sin_rol"
     })
         
-    refresh_token_raw = crear_refresh_token(user_id=usuario_id)
+    refresh_token_raw = crear_refresh_token(
+        user_id=usuario_id,
+        id_empresa=id_empresa,
+        alias=alias_normalizado,
+    )
+    refresh_claims = decodificar_token(refresh_token_raw)
+    expires_at = datetime.fromtimestamp(
+        refresh_claims["exp"], timezone.utc
+    ).isoformat()
     
     # Guardar en BD y asegurar que no haya otras sesiones activas (Sesión Única)
     repo_refresh = TursoRefreshTokenRepository()
-    await repo_refresh.save(usuario_id, refresh_token_raw)
+    await repo_refresh.save(
+        usuario_id,
+        hash_refresh_token(refresh_token_raw),
+        expires_at,
+    )
 
     result[0]["access_token"] = token_acceso
     result[0]["refresh_token"] = refresh_token_raw
+    result[0]["id_empresa"] = id_empresa
     # ---------------------------------------------------------------------------
 
     await _register_login_event(

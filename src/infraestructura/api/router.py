@@ -1,5 +1,8 @@
-from fastapi import APIRouter
+import asyncio
 
+from fastapi import APIRouter, HTTPException
+
+from src.configs.empresas import cargar_empresas
 from src.infraestructura.adapters.externals.openmeteo import \
     obtenerInformacionClimatica
 from src.shell.flujo.prueba.conexion_supabase import conexion_turso
@@ -7,19 +10,35 @@ from src.shell.flujo.prueba.conexion_supabase import conexion_turso
 from . import (auth_api, caja_api, categoria_api, cliente_api, compra_api,
                cuota_compra_api, cuota_venta_api, detalle_compra_api,
                detalle_venta_api, detalles_producto_api, egreso_api,
-               ingrediente_api, local_api, marca_api, mesa_api, orden_api,
-               pago_compra_api, pago_venta_api, permiso_api, permiso_rol_api,
-               persona_api, precio_api, prediccion_mesas_api, printer_api,
-               producto_api, proveedor_api, reserva_api, rol_api, stock_api,
-               timbrado_api, usuario_api, vendedor_api, venta_api)
+               empresas_login_api, ingrediente_api, local_api, marca_api,
+               mesa_api, orden_api, pago_compra_api, pago_venta_api,
+               permiso_api, permiso_rol_api, persona_api, precio_api,
+               prediccion_mesas_api, printer_api, producto_api, proveedor_api,
+               reserva_api, rol_api, stock_api, timbrado_api, usuario_api,
+               vendedor_api, venta_api)
 
 router = APIRouter()
 
 
 @router.get("/health", summary="Verificar salud del servicio", description="Verifica la conexión a la base de datos y el estado general del servicio.")
 async def root():
-    result = await conexion_turso()
-    return result
+    try:
+        empresas = [empresa for empresa in cargar_empresas() if empresa.estado == 1]
+    except (OSError, ValueError) as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="No se pudo cargar la configuración de empresas.",
+        ) from exc
+
+    resultados = await asyncio.gather(
+        *(conexion_turso(empresa.id) for empresa in empresas)
+    )
+    return {
+        "conexion": bool(resultados) and all(
+            resultado["conexion"] for resultado in resultados
+        ),
+        "empresas": resultados,
+    }
 
 
 
@@ -29,6 +48,7 @@ async def pruebaClima():
     return {"message": result} 
 
 router.include_router(usuario_api.router, prefix="/usuario", tags=["Usuario"])
+router.include_router(empresas_login_api.router, tags=["Empresas"])
 router.include_router(auth_api.router, prefix="/auth", tags=["Auth"])
 router.include_router(producto_api.router, prefix="/producto", tags=["Producto"])
 router.include_router(categoria_api.router, prefix="/categoria", tags=["Categoria"])

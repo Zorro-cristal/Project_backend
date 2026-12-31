@@ -44,7 +44,9 @@ El backend expone un endpoint para comprobar si la aplicación de escritorio est
 GET /printer/status/<id_local>
 ```
 
-Actualmente este endpoint no requiere la cabecera `Authorization: Bearer <token>`.
+Este endpoint requiere `Authorization: Bearer <access_token>` de un usuario activo
+con permiso de lectura de órdenes. El estado se consulta dentro de la empresa
+asociada al token.
 
 Ejemplo:
 
@@ -77,7 +79,10 @@ Respuesta cuando no existe:
 
 Este endpoint es útil para diagnosticar antes de crear una orden. `connected: true` solo demuestra que la aplicación de escritorio mantiene el socket abierto; no demuestra que haya una impresora instalada, encendida o lista. La confirmación real de un trabajo ocurre únicamente cuando el backend recibe `print_ack`.
 
-Los endpoints `/printer/status`, `/printer/pending` y `/printer/pending/.../retry` no requieren token actualmente.
+Los endpoints `/printer/status` y `/printer/pending` requieren un access token
+con permiso de lectura de órdenes. `/printer/pending/.../retry` requiere permiso
+de edición de órdenes. El backend usa el tenant del token y no acepta un tenant
+indicado en la ruta o el cuerpo.
 
 ### Recuperar órdenes pendientes
 
@@ -229,7 +234,10 @@ Actualmente no existe un contador persistido de intentos ni un reintento automá
 ws://<host>:<puerto>/ws/printer/<id_local>
 ```
 
-Actualmente la conexión WebSocket tampoco requiere token ni otra credencial en el handshake.
+El handshake WebSocket requiere la cabecera
+`Authorization: Bearer <access_token>` de un usuario activo con permiso de lectura
+de órdenes. La app de escritorio debe mantener el token fuera de la URL; los
+sockets se agrupan por empresa y local para no cruzar trabajos entre tenants.
 
 En producción debe usarse `wss://` cuando el backend esté detrás de TLS:
 
@@ -237,7 +245,9 @@ En producción debe usarse `wss://` cuando el backend esté detrás de TLS:
 wss://api.example.com/ws/printer/7
 ```
 
-La conexión se acepta y se registra bajo el texto de `id_local`. Actualmente este endpoint no usa `HTTPBearer` ni una dependencia de permisos. La aplicación de escritorio debe proteger sus credenciales y conectarse únicamente con el `id_local` asignado al equipo.
+La conexión se acepta y registra bajo la combinación tenant + `id_local`. La
+aplicación de escritorio debe proteger el access token y conectarse únicamente
+con el `id_local` asignado al equipo.
 
 La aplicación debe mantener una sola conexión activa por equipo de impresión. Si hay varias conexiones para el mismo local, el backend envía el mismo `print_job` a todas ellas; eso puede producir impresiones duplicadas.
 

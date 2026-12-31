@@ -1,8 +1,12 @@
 import re
+from collections.abc import AsyncIterator
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from src.configs.empresas import obtener_empresa_habilitada
+from src.infraestructura.config.tenant_context import (
+    establecer_empresa_actual, restaurar_empresa_actual)
 from src.infraestructura.repositories.permiso_repository import \
     PermisoRepositoryImpl
 from src.infraestructura.repositories.usuario_repository import obtenerUsuarios
@@ -23,39 +27,63 @@ security = HTTPBearer()
 permiso_repository = PermisoRepositoryImpl()
 
 
-async def get_current_user(auth: HTTPAuthorizationCredentials = Depends(security)):
+async def get_current_user(
+    auth: HTTPAuthorizationCredentials = Depends(security),
+) -> AsyncIterator[dict]:
     payload = decodificar_token(auth.credentials)
-    if not payload:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token inválido o expirado",
-        )
-
     user_id = payload.get("sub")
-    usuarios = await obtenerUsuarios({"id": user_id})
-    if not usuarios:
-        raise HTTPException(status_code=404, detail="Usuario no encontrado")
-
-    usuario = usuarios[0]
-
-    if usuario.get('estado') != 1:
+    id_empresa = payload.get("id_empresa")
+    if (
+        payload.get("token_type") != "access"
+        or not user_id
+        or id_empresa is None
+    ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Usuario inactivo. Contacte al administrador.",
+            detail="El token no contiene una sesión de empresa válida.",
         )
 
-    id_rol = usuario.get('id_rolfk')
-    roles = await obtener_roles({"id": id_rol}) if id_rol else []
-    if not roles or roles[0].get("estado") != 1:
+    try:
+        empresa = obtener_empresa_habilitada(id_empresa)
+    except (OSError, ValueError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="No se pudo validar la empresa de la sesión.",
+        ) from exc
+    if empresa is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Rol inactivo o no asignado. Contacte al administrador.",
+            detail="La empresa de la sesión no está habilitada.",
         )
 
-    usuario["rol"] = roles[0]
-    usuario["permisos"] = roles[0].get("permisos", [])
+    tenant_token = establecer_empresa_actual(empresa.id)
+    try:
+        usuarios = await obtenerUsuarios({"id": user_id})
+        if not usuarios:
+            raise HTTPException(status_code=404, detail="Usuario no encontrado")
 
-    return usuario
+        usuario = usuarios[0]
+
+        if usuario.get("estado") != 1:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Usuario inactivo. Contacte al administrador.",
+            )
+
+        id_rol = usuario.get("id_rolfk")
+        roles = await obtener_roles({"id": id_rol}) if id_rol else []
+        if not roles or roles[0].get("estado") != 1:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Rol inactivo o no asignado. Contacte al administrador.",
+            )
+
+        usuario["rol"] = roles[0]
+        usuario["permisos"] = roles[0].get("permisos", [])
+        usuario["id_empresa"] = empresa.id
+        yield usuario
+    finally:
+        restaurar_empresa_actual(tenant_token)
 
 
 def permiso_requerido(modulo: str, accion: str):

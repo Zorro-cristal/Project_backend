@@ -14,16 +14,17 @@ client = TestClient(app)
 
 
 @pytest.fixture(scope="session")
-def auth_token():
+def auth_token(empresa_id):
     """Obtiene un token de acceso simulando login como admin."""
     settings = get_settings()
-    if not settings.TURSO_DATABASE_URL or not settings.TURSO_AUTH_TOKEN:
+    if not settings.TURSO_AUTH_TOKEN:
         raise AssertionError("Faltan credenciales de Turso en configuración.")
 
     # Simula login para obtener el token
     response = client.post("/usuario/login", json={
         "alias": "admin",
-        "contra": "admin"
+        "contra": "admin",
+        "id_empresa": empresa_id,
     })
     
     if response.status_code != 200:

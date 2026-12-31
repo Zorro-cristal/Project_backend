@@ -247,6 +247,7 @@ class TrainingRequest(BaseModel):
 
 @router.get(
     "/modelo/entrenar",
+    dependencies=[Depends(permiso_requerido("Ventas", "leer"))],
     summary="Entrenar modelo de predicción de ventas",
     description="Lee el historial de ventas desde Supabase, entrena un modelo local y lo guarda en disco.",
 )
@@ -266,6 +267,7 @@ async def entrenar_modelo_ventas(
 
 @router.get(
     "/modelo/predecir",
+    dependencies=[Depends(permiso_requerido("Ventas", "leer"))],
     summary="Predecir ventas proyectadas",
     description="Recibe un rango de fechas por query params, consulta clima real por día y devuelve la previsión diaria con ventas, recaudo y productos estimados.",
 )

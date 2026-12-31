@@ -31,3 +31,4 @@
 - Preserve backward compatibility unless explicitly requested.
 - Never modify financial calculations without explicit request.
 - Always start respond with "Agents.md readed" at the start
+- Check with tests if others endpoints work correctly

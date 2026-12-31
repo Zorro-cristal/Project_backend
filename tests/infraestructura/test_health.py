@@ -23,7 +23,7 @@ def test_returns_200_ok(monkeypatch):
     monkeypatch.setattr(
         healthcheck,
         "get_turso_connection",
-        lambda: DummyConnection(),
+        lambda _id_empresa: DummyConnection(),
         raising=False,
     )
     response = tester.get("/health")

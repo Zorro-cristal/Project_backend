@@ -6,4 +6,4 @@ python -m pytest
 2. Ejecutar el main: python main.py
 
 ## Comando para test
-pytest tests/
+pytest tests/ --empresa-id 2

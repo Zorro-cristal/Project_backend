@@ -1,10 +1,14 @@
 import logging
 
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from fastapi import (APIRouter, Depends, HTTPException, WebSocket,
+                     WebSocketDisconnect)
+from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import ValidationError
 
 from src.application.use_cases.printer.process_print_ack import \
     ProcessPrintAckUseCase
+from src.infraestructura.api.dependencies import (get_current_user,
+                                                  permiso_requerido)
 
 from ..adapters.websocket_adapter import WebSocketAdapter
 from ..services.print_service import (build_ticket_payload, dispatch_print_job,
@@ -27,7 +31,10 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
-@router.get("/printer/pending/{id_local}")
+@router.get(
+    "/printer/pending/{id_local}",
+    dependencies=[Depends(permiso_requerido("Ordenes", "leer"))],
+)
 async def pending_print_orders(id_local: str):
     """Lista las órdenes pendientes de impresión de un local."""
     orders = await get_pending_print_orders(id_local)
@@ -44,7 +51,10 @@ async def pending_print_orders(id_local: str):
     }
 
 
-@router.post("/printer/pending/{id_local}/{order_id}/retry")
+@router.post(
+    "/printer/pending/{id_local}/{order_id}/retry",
+    dependencies=[Depends(permiso_requerido("Ordenes", "editar"))],
+)
 async def retry_pending_print(id_local: str, order_id: int):
     """Reenvía una orden pendiente al WebSocket del local."""
     orders = await get_pending_print_orders(id_local)
@@ -66,17 +76,21 @@ async def retry_pending_print(id_local: str, order_id: int):
     }
 
 
-@router.get("/printer/status/{id_local}")
+@router.get(
+    "/printer/status/{id_local}",
+    dependencies=[Depends(permiso_requerido("Ordenes", "leer"))],
+)
 async def printer_status(id_local: str):
     """Devuelve si existe una aplicación de impresión conectada al local."""
-    connections = connection_manager.active_connections.get(str(id_local), [])
+    active_connections = connection_manager.connection_count(id_local)
+    connected = active_connections > 0
     return {
         "id_local": str(id_local),
-        "connected": bool(connections),
-        "active_connections": len(connections),
+        "connected": connected,
+        "active_connections": active_connections,
         "message": (
             "Aplicación de impresión conectada"
-            if connections
+            if connected
             else "No hay aplicación de impresión conectada"
         ),
         "limitation": (
@@ -94,9 +108,26 @@ async def printer_websocket_endpoint(websocket: WebSocket, id_local: str):
     - Escucha mensajes entrantes del cliente con el evento `print_ack` para
       confirmar el resultado de la impresión.
     """
-    await ws_adapter.connect(websocket, id_local)
-    logger.info(f"Conexión WebSocket establecida para local {id_local}")
+    authorization = websocket.headers.get("authorization", "")
+    scheme, _, credentials = authorization.partition(" ")
+    if scheme.lower() != "bearer" or not credentials:
+        await websocket.close(code=1008)
+        return
+
+    user_dependency = get_current_user(
+        HTTPAuthorizationCredentials(scheme="Bearer", credentials=credentials)
+    )
     try:
+        current_user = await anext(user_dependency)
+        await permiso_requerido("Ordenes", "leer")(current_user)
+    except (HTTPException, StopAsyncIteration):
+        await user_dependency.aclose()
+        await websocket.close(code=1008)
+        return
+
+    try:
+        await ws_adapter.connect(websocket, id_local)
+        logger.info(f"Conexión WebSocket establecida para local {id_local}")
         while True:
             # Espera el siguiente mensaje JSON del cliente
             raw_message = await websocket.receive_text()
@@ -139,3 +170,4 @@ async def printer_websocket_endpoint(websocket: WebSocket, id_local: str):
         logger.exception(f"Error en WebSocket de local {id_local}: {exc}")
     finally:
         await ws_adapter.disconnect(id_local, websocket)
+        await user_dependency.aclose()

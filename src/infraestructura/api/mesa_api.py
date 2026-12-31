@@ -102,6 +102,7 @@ async def obtenerMesaPorIdApi(id: int):
 
 @router.get(
 	"/modelo/entrenar",
+	dependencies=[Depends(permiso_requerido("Mesas", "leer"))],
 	summary="Entrenar modelo de ocupación de mesas",
 	description="Lee la tabla ventas y entrena un modelo de regresión lineal múltiple por local.",
 )
@@ -121,6 +122,7 @@ async def entrenar_modelo_mesas(
 
 @router.get(
 	"/modelo/predecir",
+	dependencies=[Depends(permiso_requerido("Mesas", "leer"))],
 	summary="Predecir tiempo de ocupación de mesas",
 	description="Recibe la cantidad de personas y el local para estimar el tiempo de ocupación.",
 )

@@ -98,3 +98,5 @@ def _split_projection(projection: str) -> list[str]:
         raise ValueError(f"Proyección inválida: {projection!r}")
     final = projection[start:].strip()
     if final:
+        parts.append(final)
+    return parts

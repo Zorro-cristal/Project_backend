@@ -19,11 +19,14 @@ Uso típico:
         ...
 """
 
-from typing import Callable
+from collections.abc import AsyncIterator, Callable
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from src.configs.empresas import obtener_empresa_habilitada
+from src.infraestructura.config.tenant_context import (
+    establecer_empresa_actual, restaurar_empresa_actual)
 from src.shared.security.auth_handler import decodificar_token
 
 # Objeto reutilizable que extrae el esquema ``Authorization: Bearer <token>``.
@@ -33,20 +36,10 @@ security = HTTPBearer(auto_error=False)
 MENSAJE_SIN_PERMISOS = "No tiene permisos suficientes para esta operación"
 
 
-def _extraer_scopes_del_token(
+def _extraer_payload_del_token(
     credentials: HTTPAuthorizationCredentials | None,
-) -> list[str]:
-    """Extrae y valida el token JWT, devolviendo su lista de scopes.
-
-    Args:
-        credentials: Credenciales HTTP (o ``None`` si no se enviaron).
-
-    Returns:
-        Lista de scopes contenida en el payload del token.
-
-    Raises:
-        HTTPException(401): Si el token falta, es inválido o está expirado.
-    """
+) -> dict:
+    """Extrae un access token firmado con claims mínimos de sesión."""
     if credentials is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -54,18 +47,16 @@ def _extraer_scopes_del_token(
         )
 
     payload = decodificar_token(credentials.credentials)
-    if not payload:
+    if (
+        payload.get("token_type") != "access"
+        or not payload.get("sub")
+        or payload.get("id_empresa") is None
+    ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token inválido o expirado",
+            detail="El token no contiene una sesión de empresa válida.",
         )
-
-    scopes = payload.get("scopes") or []
-    if not isinstance(scopes, list):
-        scopes = []
-
-    return scopes
-
+    return payload
 
 def checkScope(required_scope: str) -> Callable:
     """Crea una dependencia que valida que el usuario posea un scope.
@@ -82,8 +73,25 @@ def checkScope(required_scope: str) -> Callable:
 
     async def scope_dependency(
         credentials: HTTPAuthorizationCredentials | None = Depends(security),
-    ):
-        scopes = _extraer_scopes_del_token(credentials)
+    ) -> AsyncIterator[dict]:
+        payload = _extraer_payload_del_token(credentials)
+        id_empresa = payload["id_empresa"]
+        try:
+            empresa = obtener_empresa_habilitada(id_empresa)
+        except (OSError, ValueError) as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="No se pudo validar la empresa de la sesión.",
+            ) from exc
+        if empresa is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="La empresa de la sesión no está habilitada.",
+            )
+
+        scopes = payload.get("scopes") or []
+        if not isinstance(scopes, list):
+            scopes = []
 
         if required_scope not in scopes:
             raise HTTPException(
@@ -91,7 +99,10 @@ def checkScope(required_scope: str) -> Callable:
                 detail=MENSAJE_SIN_PERMISOS,
             )
 
-        # Devuelve el payload del token por si el controlador lo necesita.
-        return decodificar_token(credentials.credentials)
+        tenant_token = establecer_empresa_actual(empresa.id)
+        try:
+            yield payload
+        finally:
+            restaurar_empresa_actual(tenant_token)
 
     return scope_dependency

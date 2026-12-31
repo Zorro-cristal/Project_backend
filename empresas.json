@@ -1,0 +1,14 @@
+[
+    {
+        "id": 1,
+        "nombre": "Pruebas",
+        "estado": 1,
+        "database_url": "libsql://pruebas-zorro-cristal.aws-sa-east-1.turso.io"
+    },
+    {
+        "id": 2,
+        "nombre": "Big Mama",
+        "estado": 1,
+        "database_url": "libsql://bigmama-zorro-cristal.aws-sa-east-1.turso.io"
+    }
+]

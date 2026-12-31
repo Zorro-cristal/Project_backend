@@ -8,7 +8,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     # Turso (base de datos transaccional)
-    TURSO_DATABASE_URL: str | None = None
     TURSO_AUTH_TOKEN: str | None = None
 
     # Supabase se conserva opcionalmente para Storage de modelos existente.
@@ -49,6 +48,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",
         case_sensitive=True,
+        extra="ignore",
     )
     
     def _parse_origins(self, raw: str) -> List[str]:

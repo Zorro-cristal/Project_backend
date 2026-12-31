@@ -1,10 +1,10 @@
 import os
-import time
 from datetime import datetime, timedelta
 from jose import jwt
+import pytest
+from fastapi import HTTPException
 from src.configs.settings import get_settings
 from src.shared.security.auth_handler import crear_token_acceso, decodificar_token
-from fastapi import HTTPException, status
 
 # Configuración temporal para las pruebas
 os.environ["SECRET_KEY"] = "test_secret_key_123"
@@ -13,16 +13,22 @@ settings = get_settings()
 def test_invalid_signature():
     print("--- Test: Firma Inválida ---")
     token = crear_token_acceso({"sub": "123"}, expires_delta=timedelta(minutes=5))
-    # Intentamos decodificar con una clave diferente
-    payload = jwt.decode(token, "wrong_secret_key", algorithms=[settings.ALGORITHM])
-    print(f"Resultado esperado: Error/None | Resultado obtenido: {payload}")
+    with pytest.raises(HTTPException) as exc:
+        decodificar_token(
+            jwt.encode(
+                jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM]),
+                "wrong_secret_key",
+                algorithm=settings.ALGORITHM,
+            )
+        )
+    assert exc.value.status_code == 401
 
 def test_expired_token():
     print("\n--- Test: Token Vencido ---")
-    # Crear un token que ya expiró (hace 1 minuto)
     token = crear_token_acceso({"sub": "123"}, expires_delta=timedelta(minutes=-1))
-    payload = decodificar_token(token)
-    print(f"Resultado esperado: None | Resultado obtenido: {payload}")
+    with pytest.raises(HTTPException) as exc:
+        decodificar_token(token)
+    assert exc.value.status_code == 401
 
 def test_missing_sub():
     print("\n--- Test: Sub Ausente ---")

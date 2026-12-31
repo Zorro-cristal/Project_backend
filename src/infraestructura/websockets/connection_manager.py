@@ -3,33 +3,40 @@ from typing import Dict, List
 
 from fastapi import WebSocket
 
+from src.infraestructura.config.tenant_context import (EmpresaId,
+                                                       obtener_empresa_actual)
+
 logger = logging.getLogger(__name__)
 
 
 class ConnectionManager:
     """Administra las conexiones WebSocket activas agrupadas por `id_local`.
 
-    Mantiene un diccionario en memoria `active_connections` donde cada clave
-    es un `id_local` (str) y el valor es la lista de WebSocket conectados
-    para ese local. Un mismo local puede tener múltiples conexiones activas
-    (ej. varios dispositivos): al enviar un trabajo de impresión se difunde
-    a todas las conexiones de ese local.
+    Mantiene sockets agrupados por empresa y local. Un mismo local puede tener
+    múltiples conexiones activas dentro de una empresa.
     """
 
     def __init__(self) -> None:
-        self.active_connections: Dict[str, List[WebSocket]] = {}
+        self.active_connections: Dict[tuple[EmpresaId, str], List[WebSocket]] = {}
+
+    @staticmethod
+    def _key(id_local: str) -> tuple[EmpresaId, str]:
+        id_empresa = obtener_empresa_actual()
+        if id_empresa is None:
+            raise RuntimeError("No se puede usar impresión sin un tenant activo.")
+        return id_empresa, str(id_local)
 
     async def connect(self, websocket: WebSocket, id_local: str) -> None:
         """Acepta y registra una conexión WebSocket para el `id_local` dado."""
         await websocket.accept()
-        key = str(id_local)
+        key = self._key(id_local)
         self.active_connections.setdefault(key, []).append(websocket)
         logger.info(f"WebSocket conectado para id_local={key}. "
                     f"Conexiones activas totales: {self.total_connections()}")
 
     async def disconnect(self, id_local: str, websocket: WebSocket | None = None) -> None:
         """Remueve una conexión puntual o todas las conexiones del local."""
-        key = str(id_local)
+        key = self._key(id_local)
         connections = self.active_connections.get(key, [])
         if websocket is not None:
             await self._remove_connection(websocket, key)
@@ -47,9 +54,12 @@ class ConnectionManager:
         logger.info(f"WebSocket desconectado para id_local={key}. "
                     f"Conexiones restantes: {self.total_connections()}")
 
-    async def _remove_connection(self, websocket: WebSocket, id_local: str) -> None:
+    async def _remove_connection(
+        self,
+        websocket: WebSocket,
+        key: tuple[EmpresaId, str],
+    ) -> None:
         """Remueve una conexión puntual de la lista del local (sin cerrarla)."""
-        key = str(id_local)
         connections = self.active_connections.get(key, [])
         if websocket in connections:
             connections.remove(websocket)
@@ -62,7 +72,7 @@ class ConnectionManager:
         Retorna `True` si el payload se envió a al menos una conexión activa;
         `False` si el local no tiene conexiones activas.
         """
-        key = str(id_local)
+        key = self._key(id_local)
         connections = self.active_connections.get(key, [])
         if not connections:
             logger.warning(f"Local {key} sin conexión activa: no se pudo enviar "
@@ -83,11 +93,15 @@ class ConnectionManager:
 
     def is_connected(self, id_local: str) -> bool:
         """Indica si existe al menos una conexión activa para el local."""
-        return bool(self.active_connections.get(str(id_local)))
+        return bool(self.active_connections.get(self._key(id_local)))
+
+    def connection_count(self, id_local: str) -> int:
+        """Devuelve la cantidad de sockets del local en el tenant actual."""
+        return len(self.active_connections.get(self._key(id_local), []))
 
     async def send_notification(self, id_local: str, notification: dict) -> bool:
         """Envía una notificación a todas las conexiones activas del local."""
-        key = str(id_local)
+        key = self._key(id_local)
         connections = self.active_connections.get(key, [])
         sent = False
         for ws in list(connections):

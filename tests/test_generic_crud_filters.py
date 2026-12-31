@@ -1,11 +1,22 @@
 import asyncio
 
+import pytest
+
+from src.infraestructura.config.tenant_context import (
+    establecer_empresa_actual, restaurar_empresa_actual)
 from src.shell.adapters.database import generic_crud
 from src.shell.adapters.database.generic_crud import _filter_sql
 
 # ============================================================
 # PRUEBAS DE FUNCIONALIDAD (usando datos de bdd.sql)
 # ============================================================
+
+
+@pytest.fixture(autouse=True)
+def empresa_de_prueba(empresa_id):
+    token = establecer_empresa_actual(empresa_id)
+    yield
+    restaurar_empresa_actual(token)
 
 def test_get_usuario_con_rol_includes():
     """Verifica que el include de roles funcione correctamente con datos reales."""

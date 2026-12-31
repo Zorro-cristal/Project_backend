@@ -1,12 +1,19 @@
 from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, StrictInt, StrictStr
 
+from src.configs.empresas import obtener_empresa_habilitada
 from src.infraestructura.adapters.requests.usuario_request import (
     UsuarioRequest, UsuarioUpdateRequest)
 from src.infraestructura.api.dependencies import permiso_requerido
-from src.shared.security.auth_handler import crear_token_acceso
+from src.infraestructura.config.tenant_context import (
+    establecer_empresa_actual, restaurar_empresa_actual)
+from src.infraestructura.repositories.refresh_token_repository import \
+    TursoRefreshTokenRepository
+from src.shared.security.auth_handler import (crear_token_acceso,
+                                              decodificar_token,
+                                              hash_refresh_token)
 from src.shared.security.password_hasher import hash_password
 from src.shell.adapters.database.generic_crud import count
 from src.shell.flujo.usuario.procesarLogin import procesarLogin
@@ -22,16 +29,42 @@ router = APIRouter()
 
 # Define un modelo Pydantic para el cuerpo de la solicitud de inicio de sesión
 class UsuarioLoginRequest(BaseModel):
-    alias: str
-    contra: str
+    model_config = ConfigDict(extra="forbid")
+
+    alias: StrictStr
+    contra: StrictStr
+    id_empresa: StrictInt | StrictStr
 
 @router.post("/login", summary="Iniciar sesión", description="Procesa el inicio de sesión de un usuario con alias y contraseña.")
 async def login(request_body: UsuarioLoginRequest, request: Request):
-    user_for_processing = Usuario(alias=request_body.alias, contra=request_body.contra)
-    result = await procesarLogin(user_for_processing, request)
+    try:
+        empresa = obtener_empresa_habilitada(request_body.id_empresa)
+    except (OSError, ValueError) as exc:
+        raise HTTPException(
+            status_code=500,
+            detail="No se pudo cargar la configuración de empresas.",
+        ) from exc
+    if empresa is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Empresa inválida o deshabilitada.",
+        )
+
+    tenant_token = establecer_empresa_actual(empresa.id)
+    try:
+        user_for_processing = Usuario(
+            alias=request_body.alias,
+            contra=request_body.contra,
+        )
+        result = await procesarLogin(
+            user_for_processing,
+            request,
+            id_empresa=empresa.id,
+        )
+    finally:
+        restaurar_empresa_actual(tenant_token)
     
     if not result:
-        from fastapi import HTTPException
         raise HTTPException(status_code=401, detail="Credenciales inválidas")
 
     user_data = result[0]
@@ -44,24 +77,49 @@ async def login(request_body: UsuarioLoginRequest, request: Request):
 
 @router.post("/refresh", summary="Refrescar token", description="Intercambia un refresh token por un nuevo access token.")
 async def refresh_token(refresh_token: str):
+    claims = decodificar_token(refresh_token)
+    id_empresa = claims.get("id_empresa")
+    user_id = claims.get("sub")
+    if (
+        claims.get("token_type") != "refresh"
+        or not id_empresa
+        or not user_id
+        or not claims.get("jti")
+    ):
+        raise HTTPException(status_code=401, detail="Refresh token inválido.")
+
+    try:
+        empresa = obtener_empresa_habilitada(id_empresa)
+    except (OSError, ValueError) as exc:
+        raise HTTPException(
+            status_code=500,
+            detail="No se pudo cargar la configuración de empresas.",
+        ) from exc
+    if empresa is None:
+        raise HTTPException(status_code=401, detail="Refresh token inválido.")
+
+    tenant_token = establecer_empresa_actual(empresa.id)
     try:
         repo = TursoRefreshTokenRepository()
-        saved_token = await repo.find_by_hash(refresh_token)
-        
-        if not saved_token or saved_token.get("is_revoked") == 1:
-            raise HTTPException(status_code=401, detail="Refresh token inválido o ya ha sido usado.")
-        
-        user_id = saved_token.get("user_id")
-        # Generar nuevo acceso (esto debería llamar a una función que también genere un nuevo refresh si se desea rotación)
-        new_access = crear_token_acceso(data={"sub": str(user_id), "alias": f"refreshed_{user_id}"})
-        
-        return {
-            "access_token": new_access,
-            "refresh_token": refresh_token, # En este caso mantenemos el mismo para simplificar o podemos rotarlo también
-            "token_type": "bearer"
+        saved_token = await repo.find_by_hash(hash_refresh_token(refresh_token))
+    finally:
+        restaurar_empresa_actual(tenant_token)
+
+    if not saved_token or str(saved_token.get("user_id")) != str(user_id):
+        raise HTTPException(status_code=401, detail="Refresh token inválido.")
+
+    new_access = crear_token_acceso(
+        data={
+            "sub": str(user_id),
+            "id_empresa": empresa.id,
+            "alias": claims.get("alias", ""),
         }
-    except Exception as e:
-        raise HTTPException(status_code=401, detail=str(e))
+    )
+    return {
+        "access_token": new_access,
+        "refresh_token": refresh_token,
+        "token_type": "bearer",
+    }
 
 
 @router.put("/{id}", dependencies=[Depends(permiso_requerido('Usuarios', 'editar'))], summary="Actualizar usuario", description="Actualiza un usuario existente por su ID.")

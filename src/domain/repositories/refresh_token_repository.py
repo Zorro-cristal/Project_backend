@@ -4,7 +4,12 @@ from typing import Optional
 
 class RefreshTokenRepository(ABC):
     @abstractmethod
-    async def save(self, user_id: int, token_hash: str) -> None:
+    async def save(
+        self,
+        user_id: int,
+        token_hash: str,
+        expires_at: str,
+    ) -> None:
         pass
 
     @abstractmethod

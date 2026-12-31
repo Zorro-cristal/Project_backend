@@ -1,26 +1,10 @@
-import pytest
 from fastapi.testclient import TestClient
 
 from src.api.index import app
-from src.configs.settings import get_settings
-from tests.infraestructura.endpoints.conftest import extract_payload, get_first_record
-
+from tests.infraestructura.endpoints.conftest import (extract_payload,
+                                                      get_first_record)
 
 client = TestClient(app)
-
-
-@pytest.fixture(scope="session")
-def auth_token():
-    settings = get_settings()
-    if not settings.TURSO_DATABASE_URL or not settings.TURSO_AUTH_TOKEN:
-        raise AssertionError("Faltan credenciales de Turso.")
-
-    response = client.post(
-        "/usuario/login",
-        json={"alias": "admin", "contra": "admin"},
-    )
-    assert response.status_code == 200
-    return response.json()["access_token"]
 
 
 def assert_read_permission(response):

@@ -1,63 +1,31 @@
 PRAGMA foreign_keys = OFF;
 
--- ============================================================
--- 0. LIMPIEZA DE TABLAS (Idempotente)
--- ============================================================
-DELETE FROM pagos_venta;
-DELETE FROM cuotas_venta;
-DELETE FROM detalle_venta;
-DELETE FROM ventas;
-DELETE FROM secuencias_venta;
-DELETE FROM timbrados;
-DELETE FROM pagos_compra;
-DELETE FROM cuotas_compra;
-DELETE FROM detalle_compra;
-DELETE FROM compras;
-DELETE FROM ordenes;
-DELETE FROM reservas;
-DELETE FROM mesas;
-DELETE FROM cajas;
-DELETE FROM vendedores;
-DELETE FROM stocks;
-DELETE FROM detalles_precio;
-DELETE FROM precios;
-DELETE FROM detalles_producto;
-DELETE FROM productos;
-DELETE FROM categorias;
-DELETE FROM proveedores;
-
-DELETE FROM clientes WHERE id > 1;
-DELETE FROM locales WHERE id > 1;
-DELETE FROM marcas WHERE id > 1;
-DELETE FROM personas WHERE cedula NOT IN (1, 4360067);
-
+-- Conserva los registros existentes del seed base si sus claves ya están ocupadas.
 -- ============================================================
 -- 1. LOCALES, CAJA Y MESAS
 -- ============================================================
-UPDATE locales SET cod_num = '001', latitud = -25.7500, longitud = -56.4333, actualizado_por = 1 WHERE id = 1;
-
-INSERT INTO locales (id, nombre, cod_num, latitud, longitud, actualizado_por) VALUES
+INSERT OR IGNORE INTO locales (id, nombre, cod_num, latitud, longitud, actualizado_por) VALUES
 (2, 'Sucursal Norte', '002', -25.7500, -56.4333, 1);
 
 DELETE FROM mesas WHERE id_localfk = 2 AND nombre = 'Delivery/Retiro';
 
-INSERT INTO cajas (id, fecha_creado, monto_apertura, monto_cierre, id_usuariofk, actualizado_por) VALUES
+INSERT OR IGNORE INTO cajas (id, fecha_creado, monto_apertura, monto_cierre, id_usuariofk, actualizado_por) VALUES
 (1, CURRENT_TIMESTAMP, 500000.00, NULL, 1, 1),
 (2, CURRENT_TIMESTAMP, 350000.00, NULL, 1, 1),
 (3, CURRENT_TIMESTAMP, 250000.00, NULL, 1, 1);
 
-INSERT INTO vendedores (id, salario, comision, cod_num, estado, id_usuariofk, actualizado_por) VALUES
+INSERT OR IGNORE INTO vendedores (id, salario, comision, cod_num, estado, id_usuariofk, actualizado_por) VALUES
 (1, 2500000.00, 5.0, 'V001', 1, 1, 1),
 (2, 2300000.00, 5.0, 'V002', 1, 1, 1);
 
 -- El trigger crea la mesa de Delivery al insertar el local; se elimina para conservar IDs deterministas en estos datos.
-INSERT INTO mesas (id, nombre, estado, capacidad, id_localfk, actualizado_por) VALUES
+INSERT OR IGNORE INTO mesas (id, nombre, estado, capacidad, id_localfk, actualizado_por) VALUES
 (1, 'Mesa 1', 1, 4, 1, 1), (2, 'Mesa 2', 1, 2, 1, 1), (3, 'Mesa 3', 1, 6, 1, 1), (4, 'Mesa 4', 1, 4, 1, 1);
 
 -- ============================================================
 -- 2. PERSONAS, CLIENTES Y PROVEEDORES
 -- ============================================================
-INSERT INTO personas (cedula, nombres, apellidos, telefono, direccion, nacionalidad, actualizado_por) VALUES
+INSERT OR IGNORE INTO personas (cedula, nombres, apellidos, telefono, direccion, nacionalidad, actualizado_por) VALUES
 (2000002, 'Maria', 'Gomez', NULL, 'Barrio Centro', 'PRY', 1),
 (2000003, 'Carlos', 'Lopez', '971654321', NULL, 'PRY', 1),
 (2000004, 'Ana', 'Martinez', NULL, NULL, 'ARG', 1),
@@ -66,12 +34,12 @@ INSERT INTO personas (cedula, nombres, apellidos, telefono, direccion, nacionali
 (3000003, 'Bebidas', 'S.A.', '973333444', NULL, 'PRY', 1),
 (3000004, 'Empaques', 'Global', NULL, NULL, 'PRY', 1);
 
-INSERT INTO clientes (id, id_personafk, ruc, razon_social, persona_fisica, actualizado_por) VALUES
+INSERT OR IGNORE INTO clientes (id, id_personafk, ruc, razon_social, persona_fisica, actualizado_por) VALUES
 (2, 2000002, 0, NULL, 1, 1),
 (3, 2000003, NULL, 'Carlos Lopez', 1, 1),
 (4, 2000004, 7, 'Ana Martinez', 1, 1);
 
-INSERT INTO proveedores (id, id_personafk, razon_social, ruc, correo, estado, actualizado_por) VALUES
+INSERT OR IGNORE INTO proveedores (id, id_personafk, razon_social, ruc, correo, estado, actualizado_por) VALUES
 (1, 3000001, 'Distribuidora Sur S.A.', 5, 'ventas@dsur.com.py', 1, 1),
 (2, 3000002, 'Carnes Premium', 8, NULL, 1, 1),
 (3, 3000003, 'Bebidas S.A.', 1, 'contacto@bebidas.com', 1, 1),
@@ -83,7 +51,7 @@ INSERT INTO proveedores (id, id_personafk, razon_social, ruc, correo, estado, ac
 -- ==========================================
 -- 1. CATEGORIAS
 -- ==========================================
-INSERT INTO categorias (id, nombre, descripcion, estado) VALUES
+INSERT OR IGNORE INTO categorias (id, nombre, descripcion, estado) VALUES
 (1, 'Hamburguesas', 'Hamburguesas clásicas y especiales de línea simple', 1),
 (2, 'Línea Doble Carne', 'Hamburguesas de doble carne y porciones reforzadas', 1),
 (3, 'Agregados', 'Adicionales y extras para hamburguesas y sándwiches', 1),
@@ -97,7 +65,7 @@ INSERT INTO categorias (id, nombre, descripcion, estado) VALUES
 -- 2. PRODUCTOS
 -- ==========================================
 -- Categoría 1: Hamburguesas
-INSERT INTO productos (id, nombre, descripcion, estado, impuesto, pesable, perecedero, costeo, unidad_medida, es_ingrediente, es_comida, id_categoriafk, id_marcafk) VALUES
+INSERT OR IGNORE INTO productos (id, nombre, descripcion, estado, impuesto, pesable, perecedero, costeo, unidad_medida, es_ingrediente, es_comida, id_categoriafk, id_marcafk) VALUES
 (1, 'Basic', 'Pan Brioche, carne, cheddar', 1, 10, 0, 1, NULL, 'UND', 0, 1, 1, 1),
 (2, 'Onion', 'Pan Brioche, carne, cheddar, cebolla morada, cebolla caramelizada, pepinillos.', 1, 10, 0, 1, NULL, 'UND', 0, 1, 1, 1),
 (3, 'Classic', 'Pan Brioche, carne, cheddar, huevo, lechuga, tomate', 1, 10, 0, 1, NULL, 'UND', 0, 1, 1, 1),
@@ -108,7 +76,7 @@ INSERT INTO productos (id, nombre, descripcion, estado, impuesto, pesable, perec
 (8, 'Texas', 'Pan Brioche, carne, cheddar, huevo, panceta, repollo, salsa picante.', 1, 10, 0, 1, NULL, 'UND', 0, 1, 1, 1);
 
 -- Categoría 2: Línea Doble Carne
-INSERT INTO productos (id, nombre, descripcion, estado, impuesto, pesable, perecedero, costeo, unidad_medida, es_ingrediente, es_comida, id_categoriafk, id_marcafk) VALUES
+INSERT OR IGNORE INTO productos (id, nombre, descripcion, estado, impuesto, pesable, perecedero, costeo, unidad_medida, es_ingrediente, es_comida, id_categoriafk, id_marcafk) VALUES
 (9, 'Extreme', 'Pan Brioche, doble carne, doble cheddar, repollo morado.', 1, 10, 0, 1, NULL, 'UND', 0, 1, 2, 1),
 (10, 'Keto', 'Doble carne, doble cheddar, panceta, cebolla morada, tomate (envuelto en Repollo)', 1, 10, 0, 1, NULL, 'UND', 0, 1, 2, 1),
 (11, 'Big Doble', 'Pan brioche, doble carne, doble cheddar, doble panceta, cebolla morada y pepinillos.', 1, 10, 0, 1, NULL, 'UND', 0, 1, 2, 1),
@@ -117,7 +85,7 @@ INSERT INTO productos (id, nombre, descripcion, estado, impuesto, pesable, perec
 (14, 'Cheese Bacon', 'Pan Brioche, doble carne, doble cheddar, mozzarella, katupiry y doble panceta crujiente.', 1, 10, 0, 1, NULL, 'UND', 0, 1, 2, 1);
 
 -- Categoría 3: Agregados
-INSERT INTO productos (id, nombre, descripcion, estado, impuesto, pesable, perecedero, costeo, unidad_medida, es_ingrediente, es_comida, id_categoriafk, id_marcafk) VALUES
+INSERT OR IGNORE INTO productos (id, nombre, descripcion, estado, impuesto, pesable, perecedero, costeo, unidad_medida, es_ingrediente, es_comida, id_categoriafk, id_marcafk) VALUES
 (15, 'Huevo', 'Agregado de huevo', 1, 10, 0, 1, NULL, 'UND', 1, 1, 3, 1),
 (16, 'Cheddar', 'Agregado de queso cheddar', 1, 10, 0, 1, NULL, 'UND', 1, 1, 3, 1),
 (17, 'Mozzarella', 'Agregado de queso mozzarella', 1, 10, 0, 1, NULL, 'UND', 1, 1, 3, 1),
@@ -127,30 +95,30 @@ INSERT INTO productos (id, nombre, descripcion, estado, impuesto, pesable, perec
 (21, 'Carne y Cheddar', 'Agregado combinado de carne y cheddar', 1, 10, 0, 1, NULL, 'UND', 1, 1, 3, 1);
 
 -- Categoría 4: Papas fritas
-INSERT INTO productos (id, nombre, descripcion, estado, impuesto, pesable, perecedero, costeo, unidad_medida, es_ingrediente, es_comida, id_categoriafk, id_marcafk) VALUES
+INSERT OR IGNORE INTO productos (id, nombre, descripcion, estado, impuesto, pesable, perecedero, costeo, unidad_medida, es_ingrediente, es_comida, id_categoriafk, id_marcafk) VALUES
 (22, 'Papas fritas', 'Porción de papas fritas', 1, 10, 0, 1, NULL, 'UND', 0, 1, 4, 1);
 
 -- Categoría 5: Bebidas
-INSERT INTO productos (id, nombre, descripcion, estado, impuesto, pesable, perecedero, costeo, unidad_medida, es_ingrediente, es_comida, id_categoriafk, id_marcafk) VALUES
+INSERT OR IGNORE INTO productos (id, nombre, descripcion, estado, impuesto, pesable, perecedero, costeo, unidad_medida, es_ingrediente, es_comida, id_categoriafk, id_marcafk) VALUES
 (23, 'Coca', 'Gaseosa Coca-Cola', 1, 10, 0, 1, NULL, 'UND', 0, 0, 5, 1);
 
 -- Categoría 6: Árabe
-INSERT INTO productos (id, nombre, descripcion, estado, impuesto, pesable, perecedero, costeo, unidad_medida, es_ingrediente, es_comida, id_categoriafk, id_marcafk) VALUES
+INSERT OR IGNORE INTO productos (id, nombre, descripcion, estado, impuesto, pesable, perecedero, costeo, unidad_medida, es_ingrediente, es_comida, id_categoriafk, id_marcafk) VALUES
 (24, 'Árabe', 'Sándwich árabe', 1, 10, 0, 1, NULL, 'UND', 0, 1, 6, 1);
 
 -- Categoría 7: Sándwich de Carne
-INSERT INTO productos (id, nombre, descripcion, estado, impuesto, pesable, perecedero, costeo, unidad_medida, es_ingrediente, es_comida, id_categoriafk, id_marcafk) VALUES
+INSERT OR IGNORE INTO productos (id, nombre, descripcion, estado, impuesto, pesable, perecedero, costeo, unidad_medida, es_ingrediente, es_comida, id_categoriafk, id_marcafk) VALUES
 (25, 'Sándwich de Carne', 'Variedades de sándwich de carne', 1, 10, 0, 1, NULL, 'UND', 0, 1, 7, 1);
 
 -- Categoría 8: Sándwich de Pollo
-INSERT INTO productos (id, nombre, descripcion, estado, impuesto, pesable, perecedero, costeo, unidad_medida, es_ingrediente, es_comida, id_categoriafk, id_marcafk) VALUES
+INSERT OR IGNORE INTO productos (id, nombre, descripcion, estado, impuesto, pesable, perecedero, costeo, unidad_medida, es_ingrediente, es_comida, id_categoriafk, id_marcafk) VALUES
 (26, 'Sándwich de Pollo', 'Variedades de sándwich de pollo', 1, 10, 0, 1, NULL, 'UND', 0, 1, 8, 1);
 
 -- ==========================================
 -- 3. DETALLES_PRODUCTO
 -- ==========================================
 -- Hamburguesas (000001 - 000008)
-INSERT INTO detalles_producto (cod_barra, unidad_por_lote, color, tamanho, id_productofk) VALUES
+INSERT OR IGNORE INTO detalles_producto (cod_barra, unidad_por_lote, color, tamanho, id_productofk) VALUES
 ('000001', 1, NULL, 1, 1),
 ('000002', 1, NULL, 1, 2),
 ('000003', 1, NULL, 1, 3),
@@ -161,7 +129,7 @@ INSERT INTO detalles_producto (cod_barra, unidad_por_lote, color, tamanho, id_pr
 ('000008', 1, NULL, 1, 8);
 
 -- Línea Doble Carne (000009 - 000014)
-INSERT INTO detalles_producto (cod_barra, unidad_por_lote, color, tamanho, id_productofk) VALUES
+INSERT OR IGNORE INTO detalles_producto (cod_barra, unidad_por_lote, color, tamanho, id_productofk) VALUES
 ('000009', 1, NULL, 2, 9),
 ('000010', 1, NULL, 2, 10),
 ('000011', 1, NULL, 2, 11),
@@ -170,7 +138,7 @@ INSERT INTO detalles_producto (cod_barra, unidad_por_lote, color, tamanho, id_pr
 ('000014', 1, NULL, 2, 14);
 
 -- Agregados (000015 - 000021)
-INSERT INTO detalles_producto (cod_barra, unidad_por_lote, color, tamanho, id_productofk) VALUES
+INSERT OR IGNORE INTO detalles_producto (cod_barra, unidad_por_lote, color, tamanho, id_productofk) VALUES
 ('000015', 1, NULL, NULL, 15),
 ('000016', 1, NULL, NULL, 16),
 ('000017', 1, NULL, NULL, 17),
@@ -180,36 +148,36 @@ INSERT INTO detalles_producto (cod_barra, unidad_por_lote, color, tamanho, id_pr
 ('000021', 1, NULL, NULL, 21);
 
 -- Papas fritas (000022 - 000023)
-INSERT INTO detalles_producto (cod_barra, unidad_por_lote, color, tamanho, id_productofk) VALUES
+INSERT OR IGNORE INTO detalles_producto (cod_barra, unidad_por_lote, color, tamanho, id_productofk) VALUES
 ('000022', 1, 'Pequeñas', 1, 22),
 ('000023', 1, 'Grandes', 2, 22);
 
 -- Bebidas (000024 - 000026)
-INSERT INTO detalles_producto (cod_barra, unidad_por_lote, color, tamanho, id_productofk) VALUES
+INSERT OR IGNORE INTO detalles_producto (cod_barra, unidad_por_lote, color, tamanho, id_productofk) VALUES
 ('000024', 1, '250 ml', 250, 23),
 ('000025', 1, '500 ml', 500, 23),
 ('000026', 1, '1 litro', 1000, 23);
 
 -- Árabe (000027 - 000029)
-INSERT INTO detalles_producto (cod_barra, unidad_por_lote, color, tamanho, id_productofk) VALUES
+INSERT OR IGNORE INTO detalles_producto (cod_barra, unidad_por_lote, color, tamanho, id_productofk) VALUES
 ('000027', 1, 'Pollo', 1, 24),
 ('000028', 1, 'Mixto', 1, 24),
 ('000029', 1, 'Carne', 1, 24);
 
 -- Sándwich de Carne (000030 - 000031)
-INSERT INTO detalles_producto (cod_barra, unidad_por_lote, color, tamanho, id_productofk) VALUES
+INSERT OR IGNORE INTO detalles_producto (cod_barra, unidad_por_lote, color, tamanho, id_productofk) VALUES
 ('000030', 1, 'Sandwich normal: Carne, mozzarellla, jamón, huevo, tomate y lechuga', 1, 25),
 ('000031', 1, 'Sandwich de la casa: Carne, cheddar, mozzarella, panceta, cebolla caramelizada, huevo, tomate y lechuga', 1, 25);
 
 -- Sándwich de Pollo (000032 - 000033)
-INSERT INTO detalles_producto (cod_barra, unidad_por_lote, color, tamanho, id_productofk) VALUES
+INSERT OR IGNORE INTO detalles_producto (cod_barra, unidad_por_lote, color, tamanho, id_productofk) VALUES
 ('000032', 1, 'Pollo clasico: filete de pechuga, mozzarella, tomate y lechuga', 1, 26),
 ('000033', 1, 'Pollo Cheese: filete de pollo, mozzarella, katupiry, cebolla caramelizada, tomate y lechuga', 1, 26);
 
 -- ==========================================
 -- 4. PRECIOS
 -- ==========================================
-INSERT INTO precios (id, monto, valido_desde) VALUES
+INSERT OR IGNORE INTO precios (id, monto, valido_desde) VALUES
 (1, 14000.0, '2026-12-01'),
 (2, 18000.0, '2026-12-01'),
 (3, 18000.0, '2026-12-01'),
@@ -247,7 +215,7 @@ INSERT INTO precios (id, monto, valido_desde) VALUES
 -- ==========================================
 -- 5. DETALLES_PRECIO
 -- ==========================================
-INSERT INTO detalles_precio (id_preciofk, id_detalleproductofk) VALUES
+INSERT OR IGNORE INTO detalles_precio (id_preciofk, id_detalleproductofk) VALUES
 (1, '000001'),
 (2, '000002'),
 (3, '000003'),
@@ -283,7 +251,7 @@ INSERT INTO detalles_precio (id_preciofk, id_detalleproductofk) VALUES
 (33, '000033');
 
 -- Stock para las 33 variantes; el id de stock coincide con el codigo de detalle.
-INSERT INTO stocks (id, cant_deposito, cant_mostrador, cant_reservado, id_detalleproductofk, id_localfk, actualizado_por) VALUES
+INSERT OR IGNORE INTO stocks (id, cant_deposito, cant_mostrador, cant_reservado, id_detalleproductofk, id_localfk, actualizado_por) VALUES
 (1, 50, 20, 0, '000001', 1, 1),
 (2, 50, 20, 0, '000002', 1, 1),
 (3, 50, 20, 0, '000003', 1, 1),
@@ -321,7 +289,7 @@ INSERT INTO stocks (id, cant_deposito, cant_mostrador, cant_reservado, id_detall
 -- ============================================================
 -- 4. COMPRAS (24 casos)
 -- ============================================================
-INSERT INTO compras (id, nro, id_localfk, fecha, estado, monto_entrega, total_cuotas, tipo_credito, id_proveedorfk, id_cajafk, actualizado_por) VALUES
+INSERT OR IGNORE INTO compras (id, nro, id_localfk, fecha, estado, monto_entrega, total_cuotas, tipo_credito, id_proveedorfk, id_cajafk, actualizado_por) VALUES
 -- 4x Contado
 (1, '001-001-001', 1, CURRENT_TIMESTAMP, 1, 150000.0, 0, 0, 1, 1, 1),
 (2, '001-001-002', 1, CURRENT_TIMESTAMP, 1, 70000.0,  0, 0, 2, 1, 1),
@@ -353,7 +321,7 @@ INSERT INTO compras (id, nro, id_localfk, fecha, estado, monto_entrega, total_cu
 (24,'001-001-024', 1, CURRENT_TIMESTAMP, 1, 50000.0, 2, 1, 4, 1, 1);
 
 -- id_stockfk apunta a stocks; los IDs del 1 al 33 corresponden a los detalles 000001-000033.
-INSERT INTO detalle_compra (cantidad, precio, id_comprafk, id_stockfk, actualizado_por) VALUES
+INSERT OR IGNORE INTO detalle_compra (cantidad, precio, id_comprafk, id_stockfk, actualizado_por) VALUES
 (10, 5000.0, 1, 1, 1), (10, 10000.0, 1, 2, 1), (10, 3500.0, 2, 3, 1), (10, 3500.0, 2, 4, 1),
 (5, 10000.0, 3, 5, 1), (10, 6000.0, 4, 6, 1), (20, 5000.0, 5, 7, 1), (10, 10000.0, 6, 8, 1),
 (20, 3500.0, 7, 9, 1), (10, 10000.0, 8, 10, 1), (10, 10000.0, 9, 11, 1), (10, 5000.0, 9, 12, 1),
@@ -368,7 +336,7 @@ INSERT INTO detalle_compra (cantidad, precio, id_comprafk, id_stockfk, actualiza
 (20, 1500.0, 23, 19, 1),
 (10, 15000.0, 24, 31, 1);
 
-INSERT INTO cuotas_compra (estado, monto, fecha, id_comprafk, actualizado_por) VALUES
+INSERT OR IGNORE INTO cuotas_compra (estado, monto, fecha, id_comprafk, actualizado_por) VALUES
 (1, 50000.0, '2026-11-01', 5, 1), (1, 50000.0, '2026-12-01', 5, 1), (1, 100000.0, '2026-11-01', 6, 1),
 (1, 35000.0, '2026-10-01', 7, 1), (1, 35000.0, '2026-11-01', 7, 1), (1, 50000.0, '2026-11-01', 8, 1), (1, 50000.0, '2026-12-01', 8, 1),
 (2, 50000.0, '2026-09-01', 9, 1), (1, 50000.0, '2026-10-01', 9, 1), (2, 60000.0, '2026-09-01', 10, 1), (1, 60000.0, '2026-10-01', 10, 1),
@@ -382,7 +350,7 @@ INSERT INTO cuotas_compra (estado, monto, fecha, id_comprafk, actualizado_por) V
 (2, 30000.0, '2026-12-15', 23, 1),
 (2, 50000.0, '2026-12-15', 24, 1), (2, 50000.0, '2027-01-15', 24, 1);
 
-INSERT INTO pagos_compra (monto, fecha, tipo, id_comprafk, id_cajafk, actualizado_por) VALUES
+INSERT OR IGNORE INTO pagos_compra (monto, fecha, tipo, id_comprafk, id_cajafk, actualizado_por) VALUES
 (150000.0, CURRENT_TIMESTAMP, 1, 1, 1, 1), (70000.0, CURRENT_TIMESTAMP, 1, 2, 1, 1),
 (50000.0, CURRENT_TIMESTAMP, 1, 3, 1, 1),  (60000.0, CURRENT_TIMESTAMP, 1, 4, 1, 1),
 (50000.0, CURRENT_TIMESTAMP, 1, 9, 1, 1),  (20000.0, CURRENT_TIMESTAMP, 1, 11, 1, 1), (10000.0, CURRENT_TIMESTAMP, 1, 12, 1, 1),
@@ -399,12 +367,12 @@ INSERT INTO pagos_compra (monto, fecha, tipo, id_comprafk, id_cajafk, actualizad
 -- ============================================================
 -- 5. VENTAS (24 casos)
 -- ============================================================
-INSERT INTO timbrados (id, nro_timbrado, fin_vigencia, actualizado_por) VALUES (1, '12345678', '2027-12-31', 1);
-INSERT INTO secuencias_venta (id, id_localfk, id_vendedorfk, id_timbradofk, ultimo_nro, actualizado_por) VALUES
+INSERT OR IGNORE INTO timbrados (id, nro_timbrado, fin_vigencia, actualizado_por) VALUES (1, '12345678', '2027-12-31', 1);
+INSERT OR IGNORE INTO secuencias_venta (id, id_localfk, id_vendedorfk, id_timbradofk, ultimo_nro, actualizado_por) VALUES
 (1, 1, 1, 1, 16, 1),
 (2, 2, 2, 1, 24, 1);
 
-INSERT INTO ventas (
+INSERT OR IGNORE INTO ventas (
     id, fecha, total_cuotas, monto_entrega, tipo_credito, estado, cod_num,
     clima, temperatura, humedad, velocidad_viento, lluvia, precipitaciones,
     evento_festivo, cantidad_personas, ocupacion,
@@ -442,7 +410,7 @@ INSERT INTO ventas (
 (24, CURRENT_TIMESTAMP, 2, 6000.0,  1, 1, '001-001-024', 0, 33, 40, 15.0, 0.0, 0.0, 1, 9, '02:00:00', 4, 2, 3, 2, 1);
 
 -- Precios de venta guardados como fotografia historica en cada detalle.
-INSERT INTO detalle_venta (cantidad, precio, id_detalleproductofk, id_ventafk, actualizado_por) VALUES
+INSERT OR IGNORE INTO detalle_venta (cantidad, precio, id_detalleproductofk, id_ventafk, actualizado_por) VALUES
 (1, 20000.0, '000004', 1, 1), (1, 10000.0, '000026', 1, 1),
 (2, 20000.0, '000022', 2, 1), (2, 7000.0,  '000024', 2, 1),
 (1, 12000.0, '000001', 3, 1), (1, 7000.0,  '000025', 3, 1),
@@ -463,7 +431,7 @@ INSERT INTO detalle_venta (cantidad, precio, id_detalleproductofk, id_ventafk, a
 (1, 20000.0, '000005', 23, 1), (1, 3000.0, '000016', 23, 1),
 (1, 26000.0, '000031', 24, 1), (1, 10000.0, '000021', 24, 1);
 
-INSERT INTO cuotas_venta (estado, monto, fecha, id_ventafk, actualizado_por) VALUES
+INSERT OR IGNORE INTO cuotas_venta (estado, monto, fecha, id_ventafk, actualizado_por) VALUES
 (1, 20000.0, '2026-10-01', 5, 1), (1, 20000.0, '2026-11-01', 5, 1), (1, 40000.0, '2026-10-01', 6, 1),
 (1, 19000.0, '2026-10-01', 7, 1), (1, 20000.0, '2026-10-01', 8, 1), (1, 20000.0, '2026-11-01', 8, 1),
 (2, 20000.0, '2026-09-01', 9, 1), (1, 20000.0, '2026-10-01', 9, 1), (2, 30000.0, '2026-09-01', 10, 1), (1, 30000.0, '2026-10-01', 10, 1),
@@ -477,7 +445,7 @@ INSERT INTO cuotas_venta (estado, monto, fecha, id_ventafk, actualizado_por) VAL
 (2, 20000.0, '2026-12-15', 23, 1),
 (2, 15000.0, '2026-12-15', 24, 1), (2, 15000.0, '2027-01-15', 24, 1);
 
-INSERT INTO pagos_venta (monto, fecha, tipo, id_ventafk, id_cajafk, actualizado_por) VALUES
+INSERT OR IGNORE INTO pagos_venta (monto, fecha, tipo, id_ventafk, id_cajafk, actualizado_por) VALUES
 (30000.0, CURRENT_TIMESTAMP, 1, 1, 1, 1), (54000.0, CURRENT_TIMESTAMP, 1, 2, 1, 1),
 (19000.0, CURRENT_TIMESTAMP, 1, 3, 1, 1), (60000.0, CURRENT_TIMESTAMP, 1, 4, 1, 1),
 (20000.0, CURRENT_TIMESTAMP, 1, 9, 1, 1), (14000.0, CURRENT_TIMESTAMP, 1, 11, 1, 1), (10000.0, CURRENT_TIMESTAMP, 1, 12, 1, 1),
@@ -494,7 +462,7 @@ INSERT INTO pagos_venta (monto, fecha, tipo, id_ventafk, id_cajafk, actualizado_
 -- ============================================================
 -- 6. COMANDAS / ORDENES (33 variantes x estados de impresion)
 -- ============================================================
-INSERT INTO ordenes (estado, cantidad, observacion, id_mesafk, id_clientefk, id_detalleproductofk, id_preciofk, tipo, estado_impresion, last_print_error, actualizado_por) VALUES
+INSERT OR IGNORE INTO ordenes (estado, cantidad, observacion, id_mesafk, id_clientefk, id_detalleproductofk, id_preciofk, tipo, estado_impresion, last_print_error, actualizado_por) VALUES
 -- Pendientes: detalles 000001-000009.
 (1, 2, 'Sin mayonesa', 1, 1, '000001', 1, 1, 'PENDIENTE', NULL, 1),
 (1, 1, 'Sin cebolla',  2, 2, '000002', 2, 1, 'PENDIENTE', NULL, 1),
@@ -536,7 +504,7 @@ INSERT INTO ordenes (estado, cantidad, observacion, id_mesafk, id_clientefk, id_
 -- ============================================================
 -- 7. RESERVAS (16 Casos - Exactamente igual a iteraciones previas)
 -- ============================================================
-INSERT INTO reservas (estado, cantidad_personas, observacion, fecha_reserva, tiempo_estimado, tiempo_ocupacion, id_mesafk, id_clientefk, actualizado_por) VALUES
+INSERT OR IGNORE INTO reservas (estado, cantidad_personas, observacion, fecha_reserva, tiempo_estimado, tiempo_ocupacion, id_mesafk, id_clientefk, actualizado_por) VALUES
 (1, 4, 'Cena de negocios', '2026-10-01 20:00:00', '02:00:00', NULL, 1, 1, 1),
 (1, 6, 'Cumpleaños',       '2026-10-02 21:00:00', '03:00:00', NULL, 2, 2, 1),
 (1, 2, 'Aniversario',      '2026-10-03 19:30:00', '01:30:00', NULL, 3, 3, 1),
