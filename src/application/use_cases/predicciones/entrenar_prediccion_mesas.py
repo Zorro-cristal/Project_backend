@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from typing import Any
 
 import pandas as pd
@@ -95,7 +95,7 @@ class EntrenarPrediccionMesasUseCase:
         payload = {
             "model_by_local": {local_key: modelo},
             "feature_columns": ["cantidad_personas", "es_fin_de_semana"],
-            "created_at": datetime.utcnow().isoformat(),
+            "created_at": datetime.now(timezone.utc).isoformat(),
         }
         self.repository.guardarModelo(payload)
 

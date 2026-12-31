@@ -12,7 +12,21 @@ async def obtenerMesa(filtros=None, limite=100, offset=0, columnas="*"):
         filtros,
         limite,
         offset,
-        columns=columnas + ", locales(id as id_local, nombre as nombre_local, direccion)",
+        columns=columnas,
+        joins=[
+            {
+                "table": "locales",
+                "foreign_key": "id_localfk",
+                "primary_key": "id",
+                "type": "LEFT",
+                "result_key": "locales",
+                "columns": {
+                    "id": "id",
+                    "nombre": "nombre",
+                    "direccion": "direccion",
+                },
+            }
+        ],
     )
 
 

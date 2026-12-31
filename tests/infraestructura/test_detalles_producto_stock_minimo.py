@@ -133,3 +133,36 @@ def test_stock_minimo_de_comidas_excluye_si_no_alcanza_el_minimo(monkeypatch):
     )
 
     assert result == []
+
+
+def test_include_precios_carga_precios_relacionados(monkeypatch):
+    async def fake_get(table, filtros=None, limit=100, offset=0, columns="*"):
+        if table == "detalles_producto":
+            return [{"cod_barra": "SKU-1", "id_productofk": 1}]
+        if table == "detalles_precio":
+            return [
+                {"id_preciofk": 10, "id_detalleproductofk": "SKU-1"},
+                {"id_preciofk": 11, "id_detalleproductofk": "SKU-1"},
+            ]
+        if table == "precios":
+            return [
+                {"id": 10, "monto": 1200, "lunes": 1},
+                {"id": 11, "monto": 1500, "lunes": 1},
+            ]
+        if table == "stocks":
+            return []
+        raise AssertionError(f"Consulta inesperada: {table}")
+
+    monkeypatch.setattr(detalles_producto_repository, "get", fake_get)
+
+    result = asyncio.run(
+        detalles_producto_repository.obtenerDetalleProducto(
+            filtros={"cod_barra": "SKU-1"},
+            include_precios=True,
+        )
+    )
+
+    assert result[0]["precios"] == [
+        {"id": 10, "monto": 1200, "lunes": 1},
+        {"id": 11, "monto": 1500, "lunes": 1},
+    ]

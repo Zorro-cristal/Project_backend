@@ -49,7 +49,7 @@ async def agregarStockApi(requestBody: StockRequest, current_user: dict = Depend
 async def obtenerStocksApi(
     id: Optional[str] = Query(None, description="Filtrar stocks por ID"),
     id_localfk: Optional[int] = Query(None, description="Filtrar stocks por ID de local asociada"),
-    id_detalleproductofk: Optional[int] = Query(None, description="Filtrar stocks por ID de detalle de producto"),
+    id_detalleproductofk: Optional[str] = Query(None, description="Filtrar stocks por código del detalle de producto"),
     lote: Optional[str] = Query(None, description="Filtrar stocks por lote"),
     fecha_vencimiento: Optional[str] = Query(None, description="Filtrar stocks por fecha de vencimiento"),
     limit: int = Query(100, ge=0, description="Cantidad máxima de registros a devolver"),

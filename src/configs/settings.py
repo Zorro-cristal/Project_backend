@@ -3,7 +3,7 @@ import re
 from functools import lru_cache
 from typing import List
 
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -46,9 +46,10 @@ class Settings(BaseSettings):
     EMPRESA_LATITUD: float = -25.2637  # Asunción, Paraguay
     EMPRESA_LONGITUD: float = -57.5759
     
-    class Config:
-        env_file = ".env"
-        case_sensitive = True
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        case_sensitive=True,
+    )
     
     def _parse_origins(self, raw: str) -> List[str]:
         """Parsea ALLOWED_ORIGINS soportando CSV y JSON array.

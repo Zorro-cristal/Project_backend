@@ -70,7 +70,9 @@ async def agregarRolApi(requestBody: RolRequest, current_user: dict = Depends(pe
 )
 async def obtenerRolesApi(
     id: Optional[str] = Query(None, description="Filtrar roles por ID"),
+    q: Optional[str] = Query(None, description="Buscar por nombre u observacion"),
     nombre: Optional[str] = Query(None, description="Filtrar roles por nombre parcial"),
+    observacion: Optional[str] = Query(None, description="Filtrar roles por observacion parcial"),
     estado: Optional[int] = Query(None, description="Filtrar roles por estado (1 activo, 0 inactivo)"),
     mostrar_inactivo: Optional[int] = Query(
         None, description="Si es 1, muestra registros inactivos (estado=0). Por defecto solo muestra activos"
@@ -79,8 +81,16 @@ async def obtenerRolesApi(
     filtros = {}
     if id is not None:
         filtros["id"] = id
+    if q is not None:
+        q = q.replace(" ", "%")
+        filtros["__filtro_compuesto"] = (
+            "roles.nombre LIKE ? OR roles.observacion LIKE ?",
+            (f"%{q}%", f"%{q}%"),
+        )
     if nombre is not None:
         filtros["nombre"] = nombre
+    if observacion is not None:
+        filtros["observacion"] = observacion
     if estado is not None:
         filtros["estado"] = estado
     # Por defecto ocultar inactivos (estado=0), mostrar solo activos

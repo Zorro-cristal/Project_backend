@@ -84,6 +84,7 @@ async def agregarProductoApi(
     summary="Obtener productos",
     description="Obtiene una lista de productos con filtros opcionales.",
     response_model=ProductoListResponse,
+    response_model_exclude_none=True,
 )
 async def obtenerProductosApi(
     id: Optional[str] = Query(None, description="Filtrar productos por ID"),
@@ -97,7 +98,7 @@ async def obtenerProductosApi(
     pesable: Optional[bool] = Query(None, description="Filtrar productos que son pesables"),
     perecedero: Optional[bool] = Query(None, description="Filtrar productos que son perecederos"),
     include: Optional[str] = Query(
-        None, description="include=detallesProducto para incluir detalles_producto"
+        None, description="Opcional: include=detallesProducto para incluir detalles y sus precios"
     ),
     mostrar_inactivo: Optional[int] = Query(
         None, description="Si es 1, muestra registros inactivos (estado=0). Por defecto solo muestra activos"
@@ -116,6 +117,8 @@ async def obtenerProductosApi(
 
     if id is not None:
         filtros["id"] = id
+    if nombre is not None:
+        filtros["nombre"] = nombre
     if estado is not None:
         filtros["estado"] = estado
     if id_categoriafk is not None:
@@ -130,14 +133,19 @@ async def obtenerProductosApi(
     if mostrar_inactivo != 1 and "estado" not in filtros:
         filtros["mostrar_inactivo"] = 0  # estado != 0
 
-    # Incluir detalles_producto solo si include=detallesProducto.
     if include == "detallesProducto":
         result = await obtener_productos_con_detalles(
-            filtros, incluir_precios=True, incluir_detalles=True
+            filtros,
+            incluir_precios=True,
+            incluir_detalles=True,
+            incluir_categoria=True,
         )
     else:
         result = await obtener_productos_con_detalles(
-            filtros, incluir_precios=False, incluir_detalles=False
+            filtros,
+            incluir_precios=False,
+            incluir_detalles=False,
+            incluir_categoria=True,
         )
 
     # Aplicar paginación en memoria si el resultado ya está ensamblado en Python
@@ -158,10 +166,20 @@ async def obtenerProductosApi(
 async def obtenerProductoApi(
     id: int,
     include: Optional[str] = Query(
-        None, description="Incluye datos adicionales. Soporta: detallesProducto"
+        None, description="Opcional: include=detallesProducto para incluir detalles y sus precios"
     ),
 ):
-    result = await obtener_producto_con_detalles(id)
+    if include == "detallesProducto":
+        result = await obtener_producto_con_detalles(id)
+    else:
+        result = await obtener_productos_con_detalles(
+            {"id": id},
+            incluir_precios=False,
+            incluir_detalles=False,
+            incluir_categoria=True,
+        )
+        if isinstance(result, list):
+            result = result[0] if result else None
     return {"message": result}
 
 

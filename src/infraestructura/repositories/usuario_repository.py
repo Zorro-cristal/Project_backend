@@ -109,35 +109,28 @@ async def obtenerUsuarios(
             "foreign_key": "id_personafk",
             "primary_key": "cedula",
             "type": "LEFT",
+            "result_key": "persona",
+            "columns": {
+                "cedula": "cedula",
+                "nombres": "nombres",
+                "apellidos": "apellidos",
+                "telefono": "telefono",
+            },
         },
     ]
-    
-    columns_with_joins = columnas + ", personas(cedula, nombres, apellidos, telefono)"
 
     results = await get(
         'usuarios',
         filtros,
         limite,
         offset,
-        columns=columns_with_joins,
+        columns=columnas,
         joins=joins,
     )
     
     resultado = []
     for item in results:
-        persona_data = {
-            "cedula": item.get("personas.cedula"),
-            "nombres": item.get("personas.nombres"),
-            "apellidos": item.get("personas.apellidos"),
-            "telefono": item.get("personas.telefono"),
-        }
-        
-        # Si todos los valores de persona son None, asignamos None a la clave "personas"
-        if not any([persona_data["cedula"], persona_data["nombres"], persona_data["apellidos"], persona_data["telefono"]]):
-            personas_to_return = None
-        else:
-            personas_to_return = persona_data
-            
+        persona_data = item.pop("persona", None)
         usuario_data = {
             "id": item.get("id"),
             "alias": item.get("alias"),
@@ -146,7 +139,7 @@ async def obtenerUsuarios(
             "id_rolfk": item.get("id_rolfk"),
             "id_personafk": item.get("id_personafk"),
             "actualizado_por": item.get("actualizado_por"),
-            "personas": personas_to_return, # Anidando los datos
+            "personas": persona_data,
         }
         
         if incluir_contra:

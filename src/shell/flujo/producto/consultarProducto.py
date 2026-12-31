@@ -4,6 +4,7 @@ from src.infraestructura.repositories.detalle_precio_repository import \
     obtenerDetallePrecio
 from src.infraestructura.services.ingrediente_service import \
     obtener_ingredientes
+from src.infraestructura.services.categoria_service import obtener_categorias
 from src.infraestructura.services.precio_service import obtener_precios
 from src.infraestructura.services.producto_service import (
     obtener_detallesProducto, obtener_producto, obtener_productos)
@@ -175,8 +176,10 @@ async def _attach_produccion_posible_a_detalles(productos: list[dict]) -> None:
 
 async def obtener_productos_con_detalles(
     filtros: dict = None,
-    incluir_precios: bool = True,
-    incluir_detalles: bool = True,
+    incluir_precios: bool = False,
+    incluir_detalles: bool = False,
+    incluir_categoria: bool = True,
+    incluir_precios_producto: bool = False,
 ):
     if incluir_detalles:
         columnas = '*, marcas(id_marcafk:id, marca_nombre:nombre, marca_estado:estado), detalles_producto(*)'
@@ -199,6 +202,27 @@ async def obtener_productos_con_detalles(
         for producto in productos:
             _renombrar_marca_en_producto(producto)
 
+    if incluir_categoria:
+        for producto in productos:
+            id_categoria = producto.get("id_categoriafk")
+            if id_categoria is None:
+                producto["categoria"] = None
+            else:
+                categorias = await obtener_categorias(
+                    {"id": id_categoria},
+                    limite=1,
+                )
+                producto["categoria"] = categorias[0] if categorias else None
+
+    if incluir_precios_producto:
+        for producto in productos:
+            precios_producto = []
+            for detalle in producto.get("detalles_producto") or []:
+                for precio in detalle.get("precios") or []:
+                    if precio not in precios_producto:
+                        precios_producto.append(precio)
+            producto["precios"] = precios_producto
+
     return productos
 
 
@@ -213,6 +237,16 @@ async def obtener_producto_con_detalles(id: int):
     detalles = producto.get('detalles_producto') or []
     await attach_precios_a_detalles(detalles)
     await _attach_stock_a_detalles(detalles)
+
+    id_categoria = producto.get("id_categoriafk")
+    if id_categoria is None:
+        producto["categoria"] = None
+    else:
+        categorias = await obtener_categorias(
+            {"id": id_categoria},
+            limite=1,
+        )
+        producto["categoria"] = categorias[0] if categorias else None
 
     # Adjuntar ingredientes (siempre), con la info del producto referenciado
     ingredientes_raw = await obtener_ingredientes({'id_producto_finalfk': id})

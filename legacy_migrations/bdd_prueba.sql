@@ -17,6 +17,7 @@ DELETE FROM ordenes;
 DELETE FROM reservas;
 DELETE FROM mesas;
 DELETE FROM cajas;
+DELETE FROM vendedores;
 DELETE FROM stocks;
 DELETE FROM detalles_precio;
 DELETE FROM precios;
@@ -41,7 +42,13 @@ INSERT INTO locales (id, nombre, cod_num, latitud, longitud, actualizado_por) VA
 DELETE FROM mesas WHERE id_localfk = 2 AND nombre = 'Delivery/Retiro';
 
 INSERT INTO cajas (id, fecha_creado, monto_apertura, monto_cierre, id_usuariofk, actualizado_por) VALUES
-(1, CURRENT_TIMESTAMP, 500000.00, NULL, 1, 1);
+(1, CURRENT_TIMESTAMP, 500000.00, NULL, 1, 1),
+(2, CURRENT_TIMESTAMP, 350000.00, NULL, 1, 1),
+(3, CURRENT_TIMESTAMP, 250000.00, NULL, 1, 1);
+
+INSERT INTO vendedores (id, salario, comision, cod_num, estado, id_usuariofk, actualizado_por) VALUES
+(1, 2500000.00, 5.0, 'V001', 1, 1, 1),
+(2, 2300000.00, 5.0, 'V002', 1, 1, 1);
 
 -- El trigger crea la mesa de Delivery al insertar el local; se elimina para conservar IDs deterministas en estos datos.
 INSERT INTO mesas (id, nombre, estado, capacidad, id_localfk, actualizado_por) VALUES
@@ -393,38 +400,46 @@ INSERT INTO pagos_compra (monto, fecha, tipo, id_comprafk, id_cajafk, actualizad
 -- 5. VENTAS (24 casos)
 -- ============================================================
 INSERT INTO timbrados (id, nro_timbrado, fin_vigencia, actualizado_por) VALUES (1, '12345678', '2027-12-31', 1);
-INSERT INTO secuencias_venta (id, id_localfk, id_timbradofk, ultimo_nro, actualizado_por) VALUES (1, 1, 1, 24, 1);
+INSERT INTO secuencias_venta (id, id_localfk, id_vendedorfk, id_timbradofk, ultimo_nro, actualizado_por) VALUES
+(1, 1, 1, 1, 16, 1),
+(2, 2, 2, 1, 24, 1);
 
-INSERT INTO ventas (id, fecha, total_cuotas, monto_entrega, tipo_credito, estado, cod_num, id_clientefk, id_secuencias_ventafk, actualizado_por) VALUES
+INSERT INTO ventas (
+    id, fecha, total_cuotas, monto_entrega, tipo_credito, estado, cod_num,
+    clima, temperatura, humedad, velocidad_viento, lluvia, precipitaciones,
+    evento_festivo, cantidad_personas, ocupacion,
+    id_clientefk, id_localfk, id_cajafk,
+    id_secuencias_ventafk, actualizado_por
+) VALUES
 -- 4x Contado
-(1, CURRENT_TIMESTAMP, 0, 30000.0, 0, 1, '001-001-001', 1, 1, 1),
-(2, CURRENT_TIMESTAMP, 0, 54000.0, 0, 1, '001-001-002', 2, 1, 1),
-(3, CURRENT_TIMESTAMP, 0, 19000.0, 0, 1, '001-001-003', 3, 1, 1),
-(4, CURRENT_TIMESTAMP, 0, 60000.0, 0, 1, '001-001-004', 4, 1, 1),
+(1,  CURRENT_TIMESTAMP, 0, 30000.0, 0, 1, '001-001-001', 0, 28, 55, 12.5, 0.0, 0.0, 0, 2, '00:35:00', 1, 1, 1, 1, 1),
+(2,  CURRENT_TIMESTAMP, 0, 54000.0, 0, 1, '001-001-002', 1, 30, 48, 10.0, 0.0, 0.0, 0, 4, '01:10:00', 2, 1, 1, 1, 1),
+(3,  CURRENT_TIMESTAMP, 0, 19000.0, 0, 1, '001-001-003', 2, 27, 62, 8.5, 0.0, 0.0, 0, 3, '00:50:00', 3, 1, 1, 1, 1),
+(4,  CURRENT_TIMESTAMP, 0, 60000.0, 0, 1, '001-001-004', 3, 25, 68, 14.0, 0.2, 0.2, 0, 6, '01:25:00', 4, 1, 1, 1, 1),
 -- 4x Crédito Impago
-(5, CURRENT_TIMESTAMP, 2, 0, 1, 1, '001-001-005', 1, 1, 1),
-(6, CURRENT_TIMESTAMP, 1, 0, 1, 1, '001-001-006', 2, 1, 1),
-(7, CURRENT_TIMESTAMP, 1, 0, 1, 1, '001-001-007', 3, 1, 1),
-(8, CURRENT_TIMESTAMP, 2, 0, 1, 1, '001-001-008', 4, 1, 1),
+(5,  CURRENT_TIMESTAMP, 2, 0, 1, 1, '001-001-005', 61, 23, 82, 16.0, 4.5, 5.0, 0, 2, '00:40:00', 1, 1, 1, 1, 1),
+(6,  CURRENT_TIMESTAMP, 1, 0, 1, 1, '001-001-006', 63, 21, 88, 18.5, 8.0, 9.5, 0, 5, '01:05:00', 2, 1, 1, 1, 1),
+(7,  CURRENT_TIMESTAMP, 1, 0, 1, 1, '001-001-007', 2, 26, 65, 9.0, 0.0, 0.0, 0, 3, '00:55:00', 3, 1, 1, 1, 1),
+(8,  CURRENT_TIMESTAMP, 2, 0, 1, 1, '001-001-008', 95, 24, 75, 22.0, 2.0, 7.0, 1, 4, '01:30:00', 4, 1, 1, 1, 1),
 -- 4x Crédito Parcial
-(9,  CURRENT_TIMESTAMP, 2, 20000.0, 1, 1, '001-001-009', 1, 1, 1),
-(10, CURRENT_TIMESTAMP, 2, 0,       1, 1, '001-001-010', 2, 1, 1),
-(11, CURRENT_TIMESTAMP, 1, 14000.0, 1, 1, '001-001-011', 3, 1, 1),
-(12, CURRENT_TIMESTAMP, 2, 10000.0, 1, 1, '001-001-012', 4, 1, 1),
+(9,  CURRENT_TIMESTAMP, 2, 20000.0, 1, 1, '001-001-009', 0, 29, 52, 11.0, 0.0, 0.0, 0, 2, '00:45:00', 1, 1, 2, 1, 1),
+(10, CURRENT_TIMESTAMP, 2, 0,       1, 1, '001-001-010', 1, 31, 46, 13.0, 0.0, 0.0, 0, 1, '00:30:00', 2, 1, 2, 1, 1),
+(11, CURRENT_TIMESTAMP, 1, 14000.0, 1, 1, '001-001-011', 3, 22, 72, 15.0, 0.5, 0.8, 0, 4, '01:15:00', 3, 1, 2, 1, 1),
+(12, CURRENT_TIMESTAMP, 2, 10000.0, 1, 1, '001-001-012', 61, 20, 84, 17.0, 6.0, 6.5, 0, 3, '01:00:00', 4, 1, 2, 1, 1),
 -- 4x Crédito Totalmente Pagado
-(13, CURRENT_TIMESTAMP, 2, 0,       1, 1, '001-001-013', 1, 1, 1),
-(14, CURRENT_TIMESTAMP, 1, 0,       1, 1, '001-001-014', 2, 1, 1),
-(15, CURRENT_TIMESTAMP, 1, 10000.0, 1, 1, '001-001-015', 3, 1, 1),
-(16, CURRENT_TIMESTAMP, 2, 0,       1, 1, '001-001-016', 4, 1, 1),
+(13, CURRENT_TIMESTAMP, 2, 0,       1, 1, '001-001-013', 2, 27, 60, 7.0, 0.0, 0.0, 1, 6, '01:40:00', 1, 1, 2, 1, 1),
+(14, CURRENT_TIMESTAMP, 1, 0,       1, 1, '001-001-014', 0, 32, 43, 12.0, 0.0, 0.0, 0, 5, '01:20:00', 2, 1, 2, 1, 1),
+(15, CURRENT_TIMESTAMP, 1, 10000.0, 1, 1, '001-001-015', 1, 29, 51, 10.0, 0.0, 0.0, 0, 3, '00:50:00', 3, 1, 2, 1, 1),
+(16, CURRENT_TIMESTAMP, 2, 0,       1, 1, '001-001-016', 3, 24, 70, 14.0, 0.3, 0.4, 0, 7, '01:35:00', 4, 1, 2, 1, 1),
 -- Ventas adicionales: contado, credito pendiente, parcial y pagado.
-(17, CURRENT_TIMESTAMP, 0, 37000.0, 0, 1, '001-001-017', 1, 1, 1),
-(18, CURRENT_TIMESTAMP, 0, 30000.0, 0, 1, '001-001-018', 2, 1, 1),
-(19, CURRENT_TIMESTAMP, 2, 0,       1, 1, '001-001-019', 3, 1, 1),
-(20, CURRENT_TIMESTAMP, 1, 0,       1, 1, '001-001-020', 4, 1, 1),
-(21, CURRENT_TIMESTAMP, 2, 10000.0, 1, 1, '001-001-021', 1, 1, 1),
-(22, CURRENT_TIMESTAMP, 1, 5000.0,  1, 1, '001-001-022', 2, 1, 1),
-(23, CURRENT_TIMESTAMP, 1, 3000.0,  1, 1, '001-001-023', 3, 1, 1),
-(24, CURRENT_TIMESTAMP, 2, 6000.0,  1, 1, '001-001-024', 4, 1, 1);
+(17, CURRENT_TIMESTAMP, 0, 37000.0, 0, 1, '001-001-017', 0, 30, 50, 9.5, 0.0, 0.0, 0, 2, '00:40:00', 1, 2, 3, 2, 1),
+(18, CURRENT_TIMESTAMP, 0, 30000.0, 0, 1, '001-001-018', 1, 28, 57, 11.0, 0.0, 0.0, 0, 4, '01:10:00', 2, 2, 3, 2, 1),
+(19, CURRENT_TIMESTAMP, 2, 0,       1, 1, '001-001-019', 61, 22, 86, 19.0, 5.5, 6.0, 0, 3, '00:55:00', 3, 2, 3, 2, 1),
+(20, CURRENT_TIMESTAMP, 1, 0,       1, 1, '001-001-020', 63, 19, 90, 20.5, 10.0, 12.0, 1, 8, '01:50:00', 4, 2, 3, 2, 1),
+(21, CURRENT_TIMESTAMP, 2, 10000.0, 1, 1, '001-001-021', 2, 26, 64, 8.0, 0.0, 0.0, 0, 5, '01:25:00', 1, 2, 3, 2, 1),
+(22, CURRENT_TIMESTAMP, 1, 5000.0,  1, 1, '001-001-022', 3, 23, 73, 13.5, 0.4, 0.6, 0, 2, '00:35:00', 2, 2, 3, 2, 1),
+(23, CURRENT_TIMESTAMP, 1, 3000.0,  1, 1, '001-001-023', 95, 21, 80, 24.0, 3.0, 8.0, 0, 6, '01:45:00', 3, 2, 3, 2, 1),
+(24, CURRENT_TIMESTAMP, 2, 6000.0,  1, 1, '001-001-024', 0, 33, 40, 15.0, 0.0, 0.0, 1, 9, '02:00:00', 4, 2, 3, 2, 1);
 
 -- Precios de venta guardados como fotografia historica en cada detalle.
 INSERT INTO detalle_venta (cantidad, precio, id_detalleproductofk, id_ventafk, actualizado_por) VALUES

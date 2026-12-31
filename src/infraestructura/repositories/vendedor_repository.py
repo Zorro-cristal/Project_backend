@@ -12,6 +12,13 @@ async def obtenerVendedor(filtros=None, limite=100, offset=0, columnas="*"):
             "foreign_key": "id_usuariofk",
             "primary_key": "id",
             "type": "LEFT",
+            "result_key": "usuario",
+            "columns": {
+                "id": "id",
+                "alias": "alias_usuario",
+                "estado": "estado_usuario",
+                "id_rolfk": "id_rolfk",
+            },
         },
         {
             "table": "personas",

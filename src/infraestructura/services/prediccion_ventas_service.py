@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from io import BytesIO
 from pathlib import Path
 from typing import Any, Iterable
@@ -133,7 +133,7 @@ def save_sales_forecast_model(
     payload = {
         "model": model,
         "feature_columns": list(feature_columns),
-        "created_at": datetime.utcnow().isoformat(),
+        "created_at": datetime.now(timezone.utc).isoformat(),
     }
     return PrediccionVentasAdapter.guardar_modelo_local(payload, model_path)
 
@@ -290,7 +290,7 @@ def train_and_save_sales_forecast_model(limite: int | None = None, path: Path | 
     payload = {
         "model": model,
         "feature_columns": list(feature_frame.drop(columns=["ventas_totales"]).columns),
-        "created_at": datetime.utcnow().isoformat(),
+        "created_at": datetime.now(timezone.utc).isoformat(),
     }
 
     # Subir a Supabase (fuente de verdad para servidor read-only)
@@ -394,7 +394,7 @@ def _get_weather_forecast_for_range(
         return {}
 
     return {
-        pd.Timestamp.utcnow().strftime("%Y-%m-%d"): {
+        pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%d"): {
             "temperatura_max": float(fallback.get("temperatura", 0)),
             "humedad": int(fallback.get("humedad", 0)),
             "condicion_clima": _normalize_weather_condition(str(fallback.get("clima", "variable"))),

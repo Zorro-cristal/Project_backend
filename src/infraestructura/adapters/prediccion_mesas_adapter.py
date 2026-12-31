@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 import io
 from pathlib import Path
 from typing import Any, Dict
@@ -68,7 +68,7 @@ class PrediccionMesasAdapter:
             return {
                 "model_by_local": {"general": payload},
                 "feature_columns": ["cantidad_personas", "es_fin_de_semana"],
-                "created_at": datetime.utcnow().isoformat(),
+                "created_at": datetime.now(timezone.utc).isoformat(),
             }
 
         raise ValueError("El archivo del modelo no tiene el formato esperado.")

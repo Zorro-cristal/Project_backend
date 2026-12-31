@@ -44,6 +44,8 @@ async def agregarPrecioApi(requestBody: PrecioRequest, current_user: dict = Depe
 @router.get("/", dependencies=[Depends(permiso_requerido('Precios', 'leer'))], summary="Obtener precios", description="Obtiene una lista de precios con filtros opcionales.")
 async def obtenerPreciosApi(
     id: Optional[str] = Query(None, description="Filtrar precios por ID"),
+    cod_barra: Optional[str] = Query(None, description="Filtrar por código de barras"),
+    producto: Optional[str] = Query(None, description="Filtrar por nombre de producto"),
     producto_id: Optional[int] = Query(None, description="Filtrar precios por ID de producto"),
     id_detalleproductofk: Optional[str] = Query(None, description="Filtrar precios por código de detalle de producto"),
     valido_desde: Optional[str] = Query(None, description="Filtrar precios válidos desde una fecha de inicio"),
@@ -54,6 +56,10 @@ async def obtenerPreciosApi(
     filtros = {}
     if id is not None:
         filtros["id"] = id
+    if cod_barra is not None:
+        filtros["cod_barra"] = cod_barra
+    if producto is not None:
+        filtros["producto"] = producto
     if producto_id is not None:
         filtros["producto_id"] = producto_id
     if id_detalleproductofk is not None:

@@ -1,6 +1,6 @@
 from src.infraestructura.repositories.rol_repository import obtenerRol
 from src.infraestructura.repositories.usuario_repository import (
-    UsuarioRepositoryImpl, obtenerUsuarios)
+    UsuarioRepositoryImpl, actualizarUsuario, obtenerUsuarios)
 from src.shared.security.password_hasher import hash_password
 from src.shell.utils import attach_related
 

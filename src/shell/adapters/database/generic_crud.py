@@ -93,6 +93,7 @@ def _filter_sql(table: str, filters: dict[str, Any] | None) -> tuple[list[str], 
             "_menor_que": "<",
             "_inicio": ">=",
             "_fin": "<=",
+            "_mayor_que": ">",
         }
         for suffix, comparison in suffixes.items():
             if field_name.endswith(suffix):
@@ -124,10 +125,7 @@ def _filter_sql(table: str, filters: dict[str, Any] | None) -> tuple[list[str], 
             values.extend(items)
         elif value is None:
             clauses.append(f"{column} IS NULL")
-        elif field_name == "nombre":
-            clauses.append(f"{column} LIKE ?")
-            values.append(f"%{_db_value(value)}%")
-        elif field_name == "nombre":
+        elif field_name in {"nombre", "observacion", "descripcion"}:
             clauses.append(f"{column} LIKE ?")
             values.append(f"%{_db_value(value)}%")
         else:

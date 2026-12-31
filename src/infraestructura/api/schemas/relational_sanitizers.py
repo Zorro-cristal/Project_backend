@@ -24,6 +24,7 @@ class MessageEnvelope(ExtraIgnoredModel, Generic[T]):
 class RolFull(ExtraIgnoredModel):
     id: Optional[int] = None
     nombre: Optional[str] = None
+    observacion: Optional[str] = None
     estado: Optional[int] = None
     # Permisos activos (solo permiso.estado == 1) asociados al rol
     permisos: Optional[List[Any]] = None
@@ -66,6 +67,13 @@ class MarcaInfo(ExtraIgnoredModel):
     estado: Optional[int] = None
 
 
+class CategoriaInfo(ExtraIgnoredModel):
+    id: Optional[int] = None
+    nombre: Optional[str] = None
+    descripcion: Optional[str] = None
+    estado: Optional[int] = None
+
+
 class ProductoWithDetallesProducto(ExtraIgnoredModel):
     id: Optional[int] = None
     nombre: Optional[str] = None
@@ -85,9 +93,11 @@ class ProductoWithDetallesProducto(ExtraIgnoredModel):
 
     # Marca data (resolved from id_marcafk via Supabase relationship)
     marca: Optional[MarcaInfo] = None
+    categoria: Optional[CategoriaInfo] = None
 
     # Se incluye cuando include=detallesProducto
     detalles_producto: Optional[Any] = None
+    precios: Optional[List[Any]] = None
 
 class LocalListResponse(MessageEnvelope[List[LocalFull]]):
     pass

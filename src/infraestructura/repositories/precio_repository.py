@@ -6,21 +6,59 @@ async def obtenerPrecio(filtros=None, limite=100, offset=0, columnas="*"):
     columnas_consulta = columnas
     if columnas_consulta == "*":
         columnas_consulta = "*, detalles_precio(*)"
+    filtros = dict(filtros or {})
+    cod_barra = filtros.pop("cod_barra", None)
+    producto = filtros.pop("producto", None)
 
-    if filtros and "detalles_precio.id_detalleproductofk" in filtros:
-        columnas_consulta = columnas_consulta.replace(
-            "detalles_precio(",
-            "detalles_precio!inner(",
-            1,
-        )
-
-    return await get(
+    precios = await get(
         'precios',
         filters=filtros,
         limit=limite,
         offset=offset,
         columns=columnas_consulta,
     )
+    if not precios:
+        return precios
+
+    for precio in precios:
+        relaciones = await get(
+            "detalles_precio",
+            filters={"id_preciofk": precio.get("id")},
+            limit=1000,
+        )
+        codigos = []
+        nombres_producto = []
+        for relacion in relaciones:
+            cod_barras = relacion.get("id_detalleproductofk")
+            if cod_barras:
+                codigos.append(str(cod_barras))
+                detalles = await get(
+                    "detalles_producto",
+                    filters={"cod_barra": cod_barras},
+                    limit=1,
+                )
+                if detalles:
+                    productos = await get(
+                        "productos",
+                        filters={"id": detalles[0].get("id_productofk")},
+                        limit=1,
+                    )
+                    if productos:
+                        nombres_producto.append(str(productos[0].get("nombre") or ""))
+        precio["cod_barra"] = codigos[0] if codigos else None
+        precio["producto"] = nombres_producto[0] if nombres_producto else None
+
+    if cod_barra:
+        precios = [
+            precio for precio in precios
+            if cod_barra.lower() in str(precio.get("cod_barra") or "").lower()
+        ]
+    if producto:
+        precios = [
+            precio for precio in precios
+            if producto.lower() in str(precio.get("producto") or "").lower()
+        ]
+    return precios
 
 
 async def crearPrecio(datos: dict) -> dict:

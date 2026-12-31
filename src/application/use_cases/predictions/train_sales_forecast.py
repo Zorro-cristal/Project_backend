@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -125,7 +125,7 @@ class TrainSalesForecastUseCase:
         payload = {
             "model": model,
             "feature_columns": feature_columns,
-            "created_at": datetime.utcnow().isoformat(),
+            "created_at": datetime.now(timezone.utc).isoformat(),
         }
         storage_object = self.repository.guardarModelo(payload, str(path) if path else None)
 

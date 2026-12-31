@@ -6,4 +6,4 @@ python -m pytest
 2. Ejecutar el main: python main.py
 
 ## Comando para test
-python -m pytest src/test/infraestructura/test_endpoints_get.py
+pytest tests/

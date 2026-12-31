@@ -2,8 +2,6 @@
 -- ESTRUCTURA DE BASE DE DATOS (Adaptada para Turso / libSQL)
 -- ============================================================
 
-PRAGMA foreign_keys = OFF;
-
 DROP TABLE IF EXISTS cuotas_compra;
 DROP TABLE IF EXISTS pagos_compra;
 DROP TABLE IF EXISTS reservas;
@@ -24,8 +22,8 @@ DROP TABLE IF EXISTS stocks;
 DROP TABLE IF EXISTS mesas;
 DROP TABLE IF EXISTS locales;
 DROP TABLE IF EXISTS vendedores;
-DROP TABLE IF EXISTS clientes;
 DROP TABLE IF EXISTS proveedores;
+DROP TABLE IF EXISTS refresh_tokens;
 DROP TABLE IF EXISTS usuarios;
 DROP TABLE IF EXISTS ingredientes;
 DROP TABLE IF EXISTS detalles_precio;
@@ -37,9 +35,8 @@ DROP TABLE IF EXISTS marcas;
 DROP TABLE IF EXISTS permisos_roles;
 DROP TABLE IF EXISTS permisos;
 DROP TABLE IF EXISTS roles;
+DROP TABLE IF EXISTS clientes;
 DROP TABLE IF EXISTS personas;
-
-PRAGMA foreign_keys = ON;
 
 -- ----------------------------
 -- Tabla: refresh_tokens
@@ -441,11 +438,15 @@ CREATE TABLE ventas (
     cantidad_personas     INTEGER,
     ocupacion             TEXT,
     id_clientefk          INTEGER NOT NULL,
+    id_localfk            INTEGER NOT NULL,
+    id_cajafk             INTEGER,
     id_cobradorfk         INTEGER,
     id_secuencias_ventafk INTEGER NOT NULL,
     fecha_creado          TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP),
     actualizado_por INTEGER,
-    FOREIGN KEY (id_clientefk) REFERENCES clientes (id)
+    FOREIGN KEY (id_clientefk) REFERENCES clientes (id),
+    FOREIGN KEY (id_localfk) REFERENCES locales (id),
+    FOREIGN KEY (id_cajafk) REFERENCES cajas (id)
 );
 
 -- ----------------------------
@@ -642,23 +643,36 @@ END;
 -- ----------------------------
 -- Datos Iniciales      
 -- ----------------------------
-PRAGMA foreign_keys = OFF;
+INSERT INTO categorias (id, nombre, descripcion, estado) VALUES
+(1, 'Hamburguesas', 'Hamburguesas clásicas y especiales de línea simple', 1),
+(2, 'Electrónica', 'Productos electrónicos y gadgets', 1),
+(3, 'Alimentos', 'Productos perecederos y secos', 1);
 
-INSERT INTO personas (cedula, nombres, apellidos) VALUES
-(1, 'Cliente', 'Ocasional'),
-(4360067, 'Alejandro', 'Alvarez');
+INSERT INTO marcas (id, nombre, estado) VALUES
+(1, 'Sin Marca', 1),
+(2, 'MarcaX', 1),
+(3, 'MarcaY', 1);
+
+INSERT INTO personas (cedula, nombres, apellidos, telefono, direccion, nacionalidad) VALUES
+(1, 'Cliente', 'Ocasional', NULL, NULL, 'Paraguay'),
+(4360067, 'Alejandro', 'Alvarez', NULL, NULL, 'Paraguay'),
+(2, 'Ana', 'Lopez', 255111222, 'Calle Falsa 123', 'Paraguay'),
+(3, 'Pedro', 'Gomez', 255333444, 'Av. Siempre Viva 456', 'Paraguay');
 
 INSERT INTO roles (id, nombre, observacion, estado) VALUES
-(1, 'Admin', 'Acceso Total', 1);
+(1, 'Admin', 'Acceso Total', 1),
+(2, 'Vendedor', 'Ventas y atención en tienda', 1);
 
 INSERT INTO permisos (id, nombre, estado) VALUES
-(1, 'Usuarios', 1), (2, 'Roles', 1), (3, 'Permisos_roles', 1), (4, 'Productos', 1),
-(5, 'Categorias', 1), (6, 'Marcas', 1), (7, 'Precios', 1), (8, 'Ingredientes', 1),
-(9, 'Clientes', 1), (10, 'Proveedores', 1), (11, 'Vendedores', 1), (12, 'Locales', 1),
-(13, 'Mesas', 1), (14, 'Stocks', 1), (15, 'Cajas', 1), (16, 'Ventas', 1),
-(17, 'Cuotas_venta', 1), (18, 'Pagos_venta', 1), (19, 'Compras', 1),
-(20, 'Cuotas_compra', 1), (21, 'Pagos_compra', 1), (22, 'Egresos', 1),
-(23, 'Ordenes', 1), (24, 'Reservas', 1);
+(1, 'Usuarios', 1), (2, 'Roles', 1), (3, 'Permisos_roles', 1),
+(4, 'Productos', 1), (5, 'Categorias', 1), (6, 'Marcas', 1),
+(7, 'Precios', 1), (8, 'Ingredientes', 1), (9, 'Clientes', 1),
+(10, 'Proveedores', 1), (11, 'Vendedores', 1), (12, 'Locales', 1),
+(13, 'Mesas', 1), (14, 'Stocks', 1), (15, 'Cajas', 1),
+(16, 'Ventas', 1), (17, 'Cuotas_venta', 1), (18, 'Pagos_venta', 1),
+(19, 'Compras', 1), (20, 'Cuotas_compra', 1), (21, 'Pagos_compra', 1),
+(22, 'Egresos', 1), (23, 'Ordenes', 1), (24, 'Reservas', 1),
+(25, 'Timbrados', 1), (26, 'Personas', 1), (27, 'Permisos', 1);
 
 INSERT INTO permisos_roles (crear, editar, eliminar, leer, id_permisofk, id_rolfk)
 SELECT 
@@ -667,24 +681,46 @@ SELECT
     1 AS eliminar,
     1 AS leer,
     p.id AS id_permisofk,
-    1 AS id_rolfk
+    r.id AS id_rolfk
 FROM permisos p
+CROSS JOIN roles r
 WHERE NOT EXISTS (
     SELECT 1 
     FROM permisos_roles pr
-    WHERE pr.id_permisofk = p.id AND pr.id_rolfk = 1
+    WHERE pr.id_permisofk = p.id AND pr.id_rolfk = r.id
 );
 
 INSERT INTO usuarios (id, contra, alias, estado, id_rolfk, id_personafk) VALUES
 (1, 'scrypt$pQDitONnZE/sjyQuLA373w==$3qTf0pWmVEm36W5957vaqUXTmH8dTbjsB65un1+sd3o=', 'admin', 1, 1, 4360067);
 
-INSERT INTO marcas (id, nombre, estado) VALUES
-(1, 'Sin Marca', 1);
-
+-- Insertar nuevos clientes
 INSERT INTO clientes (id, id_personafk, persona_fisica) VALUES
-(1, 1, 1);
+(1, 1, 1),
+(2, 2, 1),
+(3, 3, 1);
 
-INSERT INTO locales (id, nombre) VALUES
-(1, 'Central');
+INSERT INTO vendedores (id, salario, comision, cod_num, estado, id_usuariofk) VALUES
+(1, 2500000, 5, NULL, 1, 1);
 
-PRAGMA foreign_keys = ON;
+INSERT INTO locales (id, nombre, direccion, telefono, estado) VALUES
+(1, 'Central', NULL, NULL, 1);
+
+INSERT INTO timbrados (id, nro_timbrado, fin_vigencia) VALUES
+(1, '001-001-0000001', '2099-12-31');
+
+-- Insertar producto 1 (Electrónica)
+INSERT INTO productos (id, nombre, descripcion, estado, impuesto, pesable, perecedero, costeo, unidad_medida, es_ingrediente, es_comida, id_categoriafk, id_marcafk, fecha_creado, actualizado_por) VALUES
+(1, 'Basic', 'Producto básico de hamburguesería', 1, 10, 0, 0, 1000, 'unidad', 0, 1, 1, 1, CURRENT_TIMESTAMP, 1);
+
+-- Insertar detalle de producto 1
+INSERT INTO detalles_producto (cod_barra, unidad_por_lote, color, tamanho, id_productofk) VALUES
+('1234567890123', 1, 'Negro', 1, 1);
+
+-- Insertar precio para producto 1 (Valor base)
+INSERT INTO precios (id, monto, fecha_creado, valido_desde, domingo, lunes, martes, miercoles, jueves, viernes, sabado, valido_hasta, actualizado_por) VALUES
+(1, 1200.00, CURRENT_TIMESTAMP, '2026-01-01', 1, 1, 1, 1, 1, 1, 1, NULL, 1);
+
+-- Insertar detalle precio para producto 1
+INSERT INTO detalles_precio (id_preciofk, id_detalleproductofk) VALUES
+(1, '1234567890123');
+

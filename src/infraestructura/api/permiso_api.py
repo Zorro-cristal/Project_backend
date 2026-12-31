@@ -69,7 +69,11 @@ async def obtenerPermisosApi(
         filtros["nombre"] = nombre
 
     repo = PermisoRepositoryImpl()
-    permisos = await repo.obtener_por_filtros(filtros=filtros, limite=limite, offset=offset)
+    permisos = await repo.obtener_por_filtros(
+        filtros=filtros,
+        limite=limit,
+        offset=offset,
+    )
     result = [
         {"id": permiso.id, "nombre": permiso.nombre, "estado": permiso.estado}
         for permiso in permisos

@@ -39,6 +39,7 @@ async def agregarCategoriaApi(requestBody: CategoriaRequest, current_user: dict 
 async def obtenerCategoriasApi(
     id: Optional[str] = Query(None, description="Filtrar categorias por ID"),
     nombre: Optional[str] = Query(None, description="Filtrar categorías por nombre parcial"),
+    descripcion: Optional[str] = Query(None, description="Filtrar categorías por descripción parcial"),
     estado: Optional[int] = Query(None, description="Filtrar productos por estado (1 para activo, 0 para inactivo)"),
 mostrar_inactivo: Optional[int] = Query(None, description="Si es 1, muestra registros inactivos (estado=0). Por defecto solo muestra activos"),
     limit: int = Query(100, ge=0, description="Cantidad máxima de registros a devolver"),
@@ -49,6 +50,8 @@ mostrar_inactivo: Optional[int] = Query(None, description="Si es 1, muestra regi
         filtros["id"] = id
     if nombre is not None:
         filtros["nombre"] = nombre
+    if descripcion is not None:
+        filtros["descripcion"] = descripcion
     if estado is not None:
         filtros["estado"] = estado
     # Por defecto ocultar inactivos (estado=0), mostrar solo activos

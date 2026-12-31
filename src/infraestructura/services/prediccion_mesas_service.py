@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import calendar
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from io import BytesIO
 from pathlib import Path
 from typing import Any
@@ -203,7 +203,7 @@ def entrenar_modelo(local: str | int | None = None) -> dict[str, Any]:
     payload = {
         "model_by_local": {local_key: modelo},
         "feature_columns": ["cantidad_personas", "es_fin_de_semana"],
-        "created_at": datetime.utcnow().isoformat(),
+        "created_at": datetime.now(timezone.utc).isoformat(),
     }
 
     # Subir a Supabase Storage (read-only server)
